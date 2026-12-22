@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>smdex</title>
+<title>證明的三謀圖鑑</title>
 <link rel="icon" type="image/png" href="img/logo.png">
 <link rel="apple-touch-icon" href="img/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -237,7 +237,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <header>
 <div class="hrow">
 <img class="seal" src="img/logo.webp" alt="" width="52" height="52">
-<div><h1>smdex</h1>
+<div><h1>證明的三謀圖鑑</h1>
 <p class="sub">《三國：謀定天下》戰法圖鑑、詞條庫與傷害試算，以社群實測公式與戰報校正估算傷害</p></div>
 <a class="donate" href="https://portaly.cc/provexuan/support" target="_blank" rel="noopener">☕ 支持證明</a>
 </div>
@@ -2194,7 +2194,7 @@ F.addEventListener('submit',async e=>{e.preventDefault();if(!READY)return;
  const named=(F.querySelector('input[name=fbWho]:checked')||{}).value==='named';
  const fd=new URLSearchParams();const extra=[];
  const put=(k,label,v)=>{if(!v)return;if(GFORM_ENTRY[k])fd.append('entry.'+GFORM_ENTRY[k],v);else if(label)extra.push(label+'：'+v)};
- extra.push('網站：smdex');
+ extra.push('網站：證明的三謀圖鑑');
  put('who','身分',named?'具名':'匿名');if(named){put('name','稱呼',$('fbName').value.trim());put('contact','聯絡方式',$('fbContact').value.trim())}
  put('type','類別',$('fbType').value);
  fd.append('entry.'+GFORM_ENTRY.msg,extra.concat(['','內容：',msg]).join('\n'));
