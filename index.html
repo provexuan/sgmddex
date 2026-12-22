@@ -204,7 +204,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .rp-res td:first-child{white-space:nowrap}.rp-res th,.rp-res td{padding:6px 4px}
 .rp-res{background:#1a1d22;border:1px solid #3a3f47;border-radius:8px;padding:10px;align-self:start}.rp-res table{font-size:14px}
 .bt-ins{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:10px}.bt-in.ally{border-top:3px solid #3d8fe0}.bt-in.foe{border-top:3px solid #c0392b}
-.bt-slot{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.chip.mir{border-color:var(--gold);color:var(--gold)}.bt-slot{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.bt-more{margin-top:6px}.bt-more summary{cursor:pointer;min-height:32px;display:flex;align-items:center}.fields.pt4{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:6px}.fields.pt4 input{padding:9px 6px;text-align:right}.pt-left.warn,.note.warn,span.warn{color:var(--red)}
 @media(max-width:1000px){.rp-body{grid-template-columns:minmax(0,1fr)}.rp-res{order:3}.bt-ins{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.rp-sub{flex-direction:column;font-size:12px}.foe .rp-sub{flex-direction:column;align-items:flex-end}.rp-head{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);padding:10px}.rp-win{width:54px;height:54px;font-size:30px}.rp-name{font-size:15px}.rp-team{gap:5px}.rp-row{padding:4px 5px;font-size:12px}.rp-nm{font-size:13px}}
 .acbox{position:fixed;z-index:50;display:none;max-height:320px;overflow:auto;background:#1f2329;border:1px solid #6a5a35;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
@@ -255,7 +255,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <div class="rp" id="btRep"></div>
 <details class="adv card" id="metaBox"><summary>主流隊伍互打檢查（用來判斷試算準不準）</summary><div id="metaRR"><p class="note">按下開始後，每支主流隊伍會與其他隊伍各打一場，列出試算的勝場與社群評級，兩者差距越大代表試算越不準。</p><button type="button" id="metaGo">開始互打</button></div></details>
 <details class="adv card" open><summary>設定雙方武將與戰法</summary><div class="bt-ins" id="btIn"></div>
-<p class="note">每位武將以所選等級、推薦加點（50 點）、自動裝備馬匹、10 級戰法計算；陣營與兵種加成依隊伍自動判斷。可從「隊伍」頁建立的隊伍帶入。</p></details>
+<p class="note">每位武將以所選等級、自動裝備馬匹、10 級戰法計算，加點與韜略可在各武將的「調整韜略與加點」中修改（預設為推薦加點）；陣營與兵種加成依隊伍自動判斷。可從「隊伍」頁建立的隊伍帶入。</p></details>
 </section>
 
 <section class="view" id="v-calc">
@@ -337,7 +337,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <label>陣形<select id="tmForm"></select></label>
 <div class="row" style="align-items:end;gap:6px"><button class="sm" id="tmNew" type="button">新增</button><button class="sm" id="tmCopy" type="button">複製</button><button class="sm" id="tmDel" type="button">刪除</button></div>
 </div>
-<p class="note" id="tmFormNote" style="margin:6px 0 0"></p><p class="note" style="margin:6px 0 0">拖曳卡片或按 ◀ ▶ 調整位置，陣形會依順序套用前後排。每位武將以 50 級、推薦加點、自動裝備馬匹與 10 級戰法估算；係數不含屬性與守方，作為隊伍強度的初步比較。</p>
+<p class="note" id="tmFormNote" style="margin:6px 0 0"></p><p class="note" style="margin:6px 0 0">拖曳卡片或按 ◀ ▶ 調整位置，陣形會依順序套用前後排。每位武將以 50 級、自動裝備馬匹與 10 級戰法估算，加點可選推薦、全加單一屬性或自訂分配；係數不含屬性與守方，作為隊伍強度的初步比較。</p>
 </div>
 <div class="grid3" id="tmSlots"></div>
 <div class="card" id="tmSum"></div>
@@ -353,7 +353,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <label>類型<select id="rkT2"><option value="">全部</option><option>主動</option><option>追擊</option><option>指揮</option><option>被動</option></select></label>
 <label>效果<select id="rkF"><option value="">全部</option><option value="dmg">有傷害</option><option value="兵刃">兵刃傷害</option><option value="謀略">謀略傷害</option><option value="文武">文武傷害</option><option value="hl">有治療</option><option value="rd">有減傷</option></select></label>
 <label>品質<select id="rkQu"><option value="">全部</option><option>橙</option><option>紫</option><option>藍</option></select></label>
-<label>來源<select id="rkSrc"><option value="">全部</option><option value="inherit">傳承戰法</option><option value="self">武將自帶</option><option value="yanyi">衍義戰法</option><option value="other">其他</option></select></label>
+<label>來源<select id="rkSrc"><option value="">全部</option><option value="inherit">傳承戰法</option><option value="self">武將自帶（含鏡本）</option><option value="yanyi">衍義戰法</option><option value="other">其他</option></select></label>
 <label>排序依據<select id="rkS"><option value="dmg">傷害係數</option><option value="hl">治療係數</option><option value="rd">減傷係數</option></select></label>
 <label class="chk" style="align-self:end"><input type="checkbox" id="rkImg">顯示圖片</label>
 <p class="note" id="rkCount" style="align-self:end;margin:0"></p>
@@ -371,7 +371,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <label>品質<select id="fQual"><option value="">全部</option><option>橙</option><option>紫</option><option>藍</option></select></label>
 <label>類型<select id="fType"><option value="">全部</option><option>主動</option><option>被動</option><option>指揮</option><option>追擊</option></select></label>
 <label>屬性<select id="fAttr"><option value="">全部</option><option>兵刃</option><option>謀略</option><option>文武</option><option>輔助</option><option>防禦</option><option>治療</option></select></label>
-<label>來源<select id="fSrc"><option value="">全部</option><option value="inherit">傳承戰法</option><option value="self">武將自帶</option><option value="yanyi">衍義戰法</option><option value="other">其他</option></select></label>
+<label>來源<select id="fSrc"><option value="">全部</option><option value="inherit">傳承戰法</option><option value="self">武將自帶（含鏡本）</option><option value="yanyi">衍義戰法</option><option value="other">其他</option></select></label>
 <label>賽季<select id="fSeason"><option value="">全部</option></select></label>
 </div>
 <label class="chk" style="margin-bottom:10px"><input type="checkbox" id="fImg">顯示圖片</label>
@@ -571,7 +571,7 @@ function acItems(inp,q){q=q.trim();
      .map(g=>({v:g.name,sub:`${g.camp}・${g.arm}兵${g.season?'・'+g.season:''}`,dim:!visG(g)}))}
   return T.filter(t=>!q||t.name.includes(q)||(t.owner||'').includes(q))
     .sort((x,y)=>(y.name.startsWith(q)-x.name.startsWith(q))||((x.source==='self')-(y.source==='self'))||(visT(y)-visT(x))||x.name.length-y.name.length).slice(0,40)
-    .map(t=>({v:t.name,sub:`${t.quality}・${t.type}・${t.attr}${t.source==='self'&&t.owner?'・'+t.owner+'自帶':''}${t.season?'・'+t.season:''}`,dim:!visT(t)}))}
+    .map(t=>({v:t.name,sub:`${t.quality}・${t.type}・${t.attr}${t.source==='self'&&t.owner?'・'+t.owner+'自帶，鏡本':''}${t.season?'・'+t.season:''}`,dim:!visT(t)}))}
 function acShow(inp){AC.el=inp;AC.items=acItems(inp,inp.value);AC.idx=0;
   if(!AC.box){AC.box=document.createElement('div');AC.box.className='acbox';document.body.appendChild(AC.box);
     AC.box.addEventListener('mousedown',e=>{const it=e.target.closest('[data-i]');if(it){e.preventDefault();acPick(+it.dataset.i)}})}
@@ -903,6 +903,26 @@ async function tmSave(){try{localStorage.setItem('sgmdTeams',JSON.stringify(TEAM
 function genStats(g,lv,eq,hs,pt){const b={};for(const k of ['wu','zhi','tong','xian'])b[k]=atLv(g,k,lv)??0;
   const PT={武:'wu',智:'zhi',統:'tong',先:'xian'};if(pt&&typeof pt==='object'){let left=50;for(const k of ['wu','zhi','tong','xian']){const v=Math.max(0,Math.min(left,Math.round(+pt[k]||0)));b[k]+=v;left-=v}}else{const main=PT[pt]||(b.wu>=b.zhi?'wu':'zhi');b[main]+=50}const at=autoEqType(g,lv),KK={武:'wu',智:'zhi',統:'tong',先:'xian'};
   for(const ch of (eq==='auto'?at:eq)||'')b[KK[ch]]+=11;for(const ch of (hs==='auto'?at:hs)||'')b[KK[ch]]+=9;return b}
+/* 加點：'' 推薦、'武'等全點單一屬性、物件為自訂（合計 50 點） */
+const PTK=[['wu','武力'],['zhi','智力'],['tong','統率'],['xian','先攻']];
+const PTOPT=[['','推薦'],['武','全加武力'],['智','全加智力'],['統','全加統率'],['先','全加先攻'],['custom','自訂分配']];
+const ptMode=pt=>pt&&typeof pt==='object'?'custom':(pt||'');
+const ptSum=pt=>pt&&typeof pt==='object'?PTK.reduce((a,[k])=>a+(Math.max(0,+pt[k]||0)),0):50;
+const ptInit=(g,m)=>{const o={wu:0,zhi:0,tong:0,xian:0};const k={武:'wu',智:'zhi',統:'tong',先:'xian'}[m]||(g&&(atLv(g,'wu',50)??0)<(atLv(g,'zhi',50)??0)?'zhi':'wu');o[k]=50;return o};
+const ptText=pt=>ptMode(pt)==='custom'?PTK.map(([k,n])=>(+pt[k]||0)?n[0]+(+pt[k]):'').filter(Boolean).join('、')||'未分配':(pt?'全'+pt:'');
+const ptSel=(attr,pt)=>`<select ${attr} data-f="ptm">${PTOPT.map(([v,n])=>`<option value="${v}"${ptMode(pt)===v?' selected':''}>${n}</option>`).join('')}</select>`;
+function ptCustom(attr,pt){if(ptMode(pt)!=='custom')return'';const u=ptSum(pt);
+  return`<div class="fields pt4">${PTK.map(([k,n])=>`<label><span>${n}</span><input type="number" min="0" max="50" step="1" inputmode="numeric" ${attr} data-f="pv_${k}" value="${Math.max(0,+pt[k]||0)}"></label>`).join('')}</div><p class="note pt-left${u>50?' warn':''}" style="margin:4px 0 0">已分配 ${u}／50 點${u>50?'，超過的點數依武、智、統、先順序不計入':u<50?'，尚餘 '+(50-u)+' 點':''}</p>`}
+function ptApply(sl,f,v,g){if(f==='ptm'){sl.pt=v==='custom'?ptInit(g,ptMode(sl.pt)):v;return true}
+  if(f.startsWith('pv_')){if(ptMode(sl.pt)!=='custom')sl.pt=ptInit(g,'');sl.pt[f.slice(3)]=Math.max(0,Math.min(50,Math.round(+v||0)));return true}return false}
+/* 改分配時只更新提示，避免輸入框重畫後失去焦點 */
+function ptRefresh(box,attr,pt,f){if(f==='ptm'||!box.querySelector('.pt-left')){box.innerHTML=ptCustom(attr,pt);return}
+  const tmp=document.createElement('div');tmp.innerHTML=ptCustom(attr,pt);const o=box.querySelector('.pt-left'),n=tmp.querySelector('.pt-left');o.className=n.className;o.textContent=n.textContent;
+  const inp=box.querySelector(`[data-f="${f}"]`);if(inp)inp.value=pt[f.slice(3)]}
+/* 韜略下拉選單（隊伍與對戰共用） */
+function tlOptions(g,all,v,j,tls){const pool=poolOf(g),ok=t=>GOLD[t.n]?(g&&g.name===GOLD[t.n]):(all||!pool||t.pool==='C'||t.pool==='G'||t.pool==='S'||t.pool===pool);
+  const gOther=tls.some((y,q)=>q!==j&&y&&GOLD[y.k]);
+  return'<option value="">（未選擇）</option>'+['C','G','B','M','S'].map(p=>{const xs=Object.values(TL).filter(t=>t.pool===p&&(ok(t)||t.n===v)&&(!GOLD[t.n]||(g&&g.name===GOLD[t.n]&&(!gOther||t.n===v))));return xs.length?`<optgroup label="${{C:'共通防禦',G:'通用',B:'兵刃型',M:'謀略型',S:'專屬、金書或待確認'}[p]}">${xs.map(t=>`<option value="${esc(t.n)}"${t.n===v?' selected':''}>《${esc(t.n)}》</option>`).join('')}</optgroup>`:''}).join('')}
 const poolOf=g=>g?((atLv(g,'wu',50)??0)>=(atLv(g,'zhi',50)??0)?'B':'M'):'';
 function tmRenderSlots(){
   const tm=TEAMS[TCUR];$('tmSel').innerHTML=TEAMS.map((t,i)=>`<option value="${i}"${i===TCUR?' selected':''}>${esc(t.name)}</option>`).join('');
@@ -911,7 +931,8 @@ function tmRenderSlots(){
   $('tmSlots').innerHTML=tm.slots.map((sl,i)=>`<div class="card slot" draggable="true" data-drag="${i}"><div class="row" style="justify-content:space-between;align-items:center"><span class="dragh" title="拖曳調整位置">⠿ ${rowsOf(tm.form)?(rowsOf(tm.form)[i]==='F'?'前排':'後排'):'未選陣形'}</span><span class="row" style="gap:4px"><button class="sm mv" type="button" data-mv="${i}:-1" aria-label="往左移"${i===0?' disabled':''}>◀</button><button class="sm mv" type="button" data-mv="${i}:1" aria-label="往右移"${i===2?' disabled':''}>▶</button></span></div><div class="picker" id="tpk-${i}"></div><p class="note" id="tself-${i}" style="margin:0"></p>
    <div class="fields" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><label><span>戰法二</span><input data-ts="${i}" data-f="t2" data-ac="t" autocomplete="off" value="${esc(sl.t2)}"></label><label><span>戰法三</span><input data-ts="${i}" data-f="t3" data-ac="t" autocomplete="off" value="${esc(sl.t3)}"></label>
    <label><span>裝備</span><select data-ts="${i}" data-f="eq">${eqOpt(sl.eq)}</select></label><label><span>馬匹</span><select data-ts="${i}" data-f="hs">${eqOpt(sl.hs)}</select></label>
-   <label class="chk" style="align-self:end"><input type="checkbox" data-ts="${i}" data-f="all"${sl.all?' checked':''}>顯示全部韜略</label></div>
+   <label><span>加點</span>${ptSel(`data-ts="${i}"`,sl.pt)}</label><label class="chk" style="align-self:end"><input type="checkbox" data-ts="${i}" data-f="all"${sl.all?' checked':''}>顯示全部韜略</label></div>
+   <div id="tpt-${i}">${ptCustom(`data-ts="${i}"`,sl.pt)}</div>
    <div id="ttl-${i}"></div>
    <div class="row" style="gap:6px"><button class="sm" type="button" data-tm-use="${i}">帶入試算（攻方）</button></div></div>`).join('');
   TPK=tm.slots.map((sl,i)=>picker($('tpk-'+i),sl.g,()=>{TEAMS[TCUR].slots[i].g=TPK[i].id;tmSave();tmTlRender(i);tmCalc()}));
@@ -956,7 +977,7 @@ function tmCalc(){
   const diffArm=gs.filter(Boolean).length===3&&Object.keys(arms).length===3;
   const form=FORMS[fkOf(tm.form)];
   const J=jbOf(gs);
-  const stats=tm.slots.map((sl,i)=>{const g=gs[i];if(!g)return null;const st=genStats(g,50,sl.eq,sl.hs);for(const k in st)st[k]=Math.round(st[k]*(1+campB/100)*10)/10;jbApplySt(st,J.mods[i]);for(const k in st)st[k]=Math.round(st[k]*10)/10;return st});
+  const stats=tm.slots.map((sl,i)=>{const g=gs[i];if(!g)return null;const st=genStats(g,50,sl.eq,sl.hs,sl.pt);for(const k in st)st[k]=Math.round(st[k]*(1+campB/100)*10)/10;jbApplySt(st,J.mods[i]);for(const k in st)st[k]=Math.round(st[k]*10)/10;return st});
   const topIdx=k=>{let b=-1,v=-1;stats.forEach((s,i)=>{if(s&&s[k]>v){v=s[k];b=i}});return b};
   const RW=rowsOf(tm.form),rowAt=i=>RW?(RW[i]==='F'?'front':'back'):'';const firstRow=r=>tm.slots.findIndex((s,i)=>gs[i]&&rowAt(i)===r);
   /* 每位武將的韜略加成 */
@@ -972,7 +993,7 @@ function tmCalc(){
   let TB=0,TM=0,TH=0,EB=0,EM=0;const reds=[];
   const rows=tm.slots.map((sl,i)=>{const g=gs[i];if(!g){$('tself-'+i).textContent='';return null}
     const st=stats[i],fe=form[1][i]||{},a=add[i];a.crit=(a.crit||0)+(fe.crit||0);a.qm=(a.qm||0)+(fe.qm||0);a.dodge=(a.dodge||0)+(fe.dodge||0);if(fe.tong)st.tong+=fe.tong;st.tong+=a.tong||0;st.wu+=a.wu||0;st.zhi+=a.zhi||0;st.xian+=a.xian||0;{const b=TBF[i];st.wu+=b.wu;st.zhi+=b.zhi;st.tong+=b.tong}
-    const self=tById(g.selfTactic);$('tself-'+i).innerHTML=`${esc(g.camp)}・${esc(g.arm)}兵｜自帶：${self?`<button class="link" data-goto="${esc(self.id)}">${esc(self.name)}</button>`:'—'}`;
+    const self=tById(g.selfTactic);$('tself-'+i).innerHTML=`${esc(g.camp)}・${esc(g.arm)}兵｜自帶：${self?`<button class="link" data-goto="${esc(self.id)}">${esc(self.name)}</button>`:'—'}${self&&[sl.t2,sl.t3].includes(self.name)?'<br><span class="warn">自帶戰法的鏡本不能裝回原武將</span>':''}`;
     const tacs=[self,tByName(sl.t2),tByName(sl.t3),NORMAL].filter(Boolean);
     const effs=tacs.flatMap(t=>parseEffects(t));
     const s={inc:(fe.inc||0)+ai+(a.inc||0),incB:a.incB||0,incM:a.incM||0,incN:a.incN||0,incC:a.incC||0,probA:a.probA||0,probC:a.probC||0,red:(fe.red||0)+ar+(a.red||0)+(diffArm?0:0),redB:a.redB||0,redM:a.redM||0,pj:a.pj||0,crit:a.crit||0,dodge:a.dodge||0,steal:a.steal||0,mind:a.mind||0,qm:a.qm||0,kp:a.kp||0,incA:a.incA||0};
@@ -1017,6 +1038,7 @@ function tmInit(){tmLoad();
   $('tmCopy').onclick=()=>{const c=JSON.parse(JSON.stringify(TEAMS[TCUR]));c.id='tm'+Date.now().toString(36);c.name+='（複製）';TEAMS.push(c);TCUR=TEAMS.length-1;tmSave();tmRenderSlots()};
   $('tmDel').onclick=()=>{if(TEAMS.length<=1){TEAMS=[newTeam('隊伍一')]}else TEAMS.splice(TCUR,1);TCUR=0;tmSave();tmRenderSlots()};
   $('tmSlots').addEventListener('change',e=>{const el=e.target.closest('[data-ts]');if(!el)return;const i=+el.dataset.ts,sl=TEAMS[TCUR].slots[i],f=el.dataset.f;
+    if(ptApply(sl,f,el.value,G.find(x=>x.id===sl.g))){tmSave();ptRefresh($('tpt-'+i),`data-ts="${i}"`,sl.pt,f);tmCalc();return}
     if(f.startsWith('fx')){(sl.fx=sl.fx||[])[+f.slice(2)]=el.value}else if(f.startsWith('tl'))sl.tl[+f[2]].k=el.value;else if(f.startsWith('tq'))sl.tl[+f[2]].q=el.value;else if(f==='all')sl.all=el.checked;else sl[f]=el.value.trim();
     tmSave();if(/^(tl|tq|all|fx)/.test(f))tmTlRender(i);tmCalc()});
   const tmMove=(a,b)=>{const sl=TEAMS[TCUR].slots;if(b<0||b>2||a===b)return;const x=sl.splice(a,1)[0];sl.splice(b,0,x);tmSave();tmRenderSlots()};
@@ -1027,7 +1049,7 @@ function tmInit(){tmLoad();
   $('tmSlots').addEventListener('dragend',()=>{dragFrom=null;document.querySelectorAll('.dragging').forEach(x=>x.classList.remove('dragging'))});
   $('tmSlots').addEventListener('click',e=>{const mv=e.target.closest('[data-mv]');if(mv){const [i,d]=mv.dataset.mv.split(':').map(Number);tmMove(i,i+d);return}});
   $('tmSlots').addEventListener('click',e=>{const b=e.target.closest('[data-tm-use]');if(!b)return;const sl=TEAMS[TCUR].slots[+b.dataset.tmUse];if(!sl.g)return;
-    PA.id=sl.g;PA.fill();$('aT2').value=sl.t2;$('aT3').value=sl.t3;recPts(PA,'a');$('aEq').value=sl.eq==='auto'?'auto':(sl.eq||'');$('aHorse').value=sl.hs==='auto'?'auto':(sl.hs||'');fillEq(PA,'a');showView('calc');calc();window.scrollTo(0,0)});
+    PA.id=sl.g;PA.fill();$('aT2').value=sl.t2;$('aT3').value=sl.t3;recPts(PA,'a');if(sl.pt){const g0=PA.get(),o=ptMode(sl.pt)==='custom'?sl.pt:ptInit(g0,sl.pt);for(const [k] of PTK)$('aPt'+k[0].toUpperCase()+k.slice(1)).value=Math.max(0,+o[k]||0)}$('aEq').value=sl.eq==='auto'?'auto':(sl.eq||'');$('aHorse').value=sl.hs==='auto'?'auto':(sl.hs||'');fillEq(PA,'a');showView('calc');calc();window.scrollTo(0,0)});
   tmRenderSlots()}
 /* ---------- 對戰試算（三對三，8 回合期望值） ---------- */
 const BT_KEY='sgmdBattle';
@@ -1391,9 +1413,18 @@ function btRender(){
    <p class="note">依先攻高低輪流行動。${R.endRound?'預估第 '+R.endRound+' 回合分出勝負。':'8 回合結束未分勝負。'}逐回合以期望值計算，陣亡武將不再行動；控制效果與兵力減益未計入。✕ 傷害、✚ 治療、◈ 減傷；＊ 為發動率未載明，以 35% 估算。</p></div>
   <div class="rp-team">${[0,1,2].map(i=>btCardHtml(1,B[1].team[i],R[1][i])).join('')}</div></div>`;
 }
-function btSlotNote(sl){const tl=(sl.tl||[]).map(x=>x&&x.k).filter(Boolean),un=sl.tln||[],lv=Object.entries(sl.lv||{}).map(([n,l])=>n+' '+l+' 級');
+function btSlotNote(sl){const og=G.find(x=>x.id===sl.g),mw=og&&[sl.t2,sl.t3].some(n=>n&&tByName(n)&&tByName(n).id===og.selfTactic)?'<p class="note warn" style="margin:4px 0 0">自帶戰法的鏡本不能裝回原武將，此欄在遊戲中無法成立</p>':'';return mw+btSlotNote0(sl)}
+function btSlotNote0(sl){const tl=(sl.tl||[]).map(x=>x&&x.k).filter(Boolean),un=sl.tln||[],lv=Object.entries(sl.lv||{}).map(([n,l])=>n+' '+l+' 級');
   const a=[...tl.map(k=>TL[k]?k:k+'（效果未收錄）'),...un.map(k=>k+'（效果未收錄）')];const fxs=(sl.fx||[]).filter(Boolean).map(n=>n.split('・')[1]);
-  return a.length||sl.pt||lv.length||fxs.length?`<p class="note" style="margin:4px 0 0">${a.length?'韜略：'+esc(a.join('、')):''}${fxs.length?'｜特效特技：'+esc(fxs.join('、')):''}${sl.pt?'｜加點：全'+esc(sl.pt):''}${lv.length?'｜'+esc(lv.join('、')):''}</p>`:''}
+  return a.length||sl.pt||lv.length||fxs.length?`<p class="note" style="margin:4px 0 0">${a.length?'韜略：'+esc(a.join('、')):'韜略：無'}${fxs.length?'｜特效特技：'+esc(fxs.join('、')):''}${sl.pt?'｜加點：'+esc(ptText(sl.pt)):''}${lv.length?'｜'+esc(lv.join('、')):''}</p>`:''}
+function btMore(s,i,sl){const A=`data-bs="${s}" data-i="${i}"`,g=G.find(x=>x.id===sl.g),tls=sl.tl||[];while(tls.length<3)tls.push({k:'',q:'善本'});sl.tl=tls;
+  return`<details class="bt-more"${BTOPEN.has(s+':'+i)?' open':''} data-bopen="${s}:${i}"><summary class="note">調整韜略與加點</summary>
+   <div class="fields" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:6px"><label><span>加點</span>${ptSel(A,sl.pt)}</label><label class="chk" style="align-self:end"><input type="checkbox" ${A} data-f="all"${sl.all?' checked':''}>顯示全部韜略</label></div>
+   <div id="bpt-${s}-${i}">${ptCustom(A,sl.pt)}</div>
+   <div id="btl-${s}-${i}">${btTlRows(s,i,sl)}</div></details>`}
+function btTlRows(s,i,sl){const A=`data-bs="${s}" data-i="${i}"`,g=G.find(x=>x.id===sl.g);
+  return sl.tl.map((x,j)=>`<div class="fields" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr);margin-top:6px"><label><span>韜略 ${j+1}</span><select ${A} data-f="tl${j}">${tlOptions(g,sl.all,x.k,j,sl.tl)}</select></label><label><span>品質</span><select ${A} data-f="tq${j}">${Object.keys(TLQ).map(q=>`<option${x.q===q?' selected':''}>${q}</option>`).join('')}</select></label></div>`).join('')+((sl.tln||[]).length?`<p class="note" style="margin:4px 0 0">原隊伍註記：${esc(sl.tln.join('、'))}（效果未收錄；選擇韜略後即改用所選項目）</p>`:'')}
+const BTOPEN=new Set();
 function btInputs(){
   const tmOpt=(TEAMS.length?'<option value="">選擇自訂隊伍…</option>':'<option value="">尚未建立自訂隊伍，請到「隊伍」頁建立</option>')+TEAMS.map((t,i)=>`<option value="${i}">${esc(t.name)}</option>`).join('');
   $('btIn').innerHTML=[0,1].map(s=>{const S=BT.sides[s];return`<div class="card bt-in ${s?'foe':'ally'}"><div class="fields" style="grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,.7fr) minmax(0,1.3fr)">
@@ -1403,7 +1434,7 @@ function btInputs(){
    </div>
    <div class="fields bt-imp" style="grid-template-columns:minmax(0,1fr) minmax(0,2fr);margin-top:6px"><label><span>匯入來源</span><select data-bs="${s}" data-f="src"><option value="team"${(S.src||'team')==='team'?' selected':''}>自訂隊伍</option><option value="meta"${S.src==='meta'?' selected':''}>主流隊伍</option></select></label>
    <label><span>選擇隊伍</span><select data-bs="${s}" data-f="${S.src==='meta'?'meta':'team'}">${S.src==='meta'?'<option value="">選擇主流隊伍…</option>'+(SEED.meta||[]).map((m,i)=>`<option value="${i}">${esc(m.tier+'｜'+m.name+'（'+m.slots.map(x=>(G.find(g=>g.id===x.g)||{}).name).join('、')+'）')}</option>`).join(''):tmOpt}</select></label></div>
-   ${true?`<p class="note" style="margin:6px 0 0">${esc(formDesc(S.form))}</p>`:''}${S.slots.map((sl,i)=>`<div class="bt-slot" draggable="true" data-bdrag="${s}:${i}"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:4px"><span class="dragh">⠿ ${rowsOf(S.form)?(rowsOf(S.form)[i]==='F'?'前排':'後排'):'武將 '+(i+1)}</span><span class="row" style="gap:4px"><button class="sm mv" type="button" data-bmv="${s}:${i}:-1"${i===0?' disabled':''} aria-label="往前移">◀</button><button class="sm mv" type="button" data-bmv="${s}:${i}:1"${i===2?' disabled':''} aria-label="往後移">▶</button></span></div><div class="picker" id="bpk-${s}-${i}"></div><div class="fields" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><label><span>戰法二</span><input data-bs="${s}" data-i="${i}" data-f="t2" data-ac="t" autocomplete="off" value="${esc(sl.t2)}"></label><label><span>戰法三</span><input data-bs="${s}" data-i="${i}" data-f="t3" data-ac="t" autocomplete="off" value="${esc(sl.t3)}"></label></div>${btSlotNote(sl)}</div>`).join('')}</div>`}).join('');
+   ${true?`<p class="note" style="margin:6px 0 0">${esc(formDesc(S.form))}</p>`:''}${S.slots.map((sl,i)=>`<div class="bt-slot" draggable="true" data-bdrag="${s}:${i}"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:4px"><span class="dragh">⠿ ${rowsOf(S.form)?(rowsOf(S.form)[i]==='F'?'前排':'後排'):'武將 '+(i+1)}</span><span class="row" style="gap:4px"><button class="sm mv" type="button" data-bmv="${s}:${i}:-1"${i===0?' disabled':''} aria-label="往前移">◀</button><button class="sm mv" type="button" data-bmv="${s}:${i}:1"${i===2?' disabled':''} aria-label="往後移">▶</button></span></div><div class="picker" id="bpk-${s}-${i}"></div><div class="fields" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><label><span>戰法二</span><input data-bs="${s}" data-i="${i}" data-f="t2" data-ac="t" autocomplete="off" value="${esc(sl.t2)}"></label><label><span>戰法三</span><input data-bs="${s}" data-i="${i}" data-f="t3" data-ac="t" autocomplete="off" value="${esc(sl.t3)}"></label></div><div id="bnote-${s}-${i}">${btSlotNote(sl)}</div>${btMore(s,i,sl)}</div>`).join('')}</div>`}).join('');
   BPK=[0,1].map(s=>BT.sides[s].slots.map((sl,i)=>picker($(`bpk-${s}-${i}`),sl.g,()=>{BT.sides[s].slots[i].g=BPK[s][i].id;btSave();btRender()})));
 }
 function metaRR(){const M=SEED.meta||[];const n=M.length,W=M.map(()=>0);const keep=BT;
@@ -1414,9 +1445,13 @@ function metaRR(){const M=SEED.meta||[];const n=M.length,W=M.map(()=>0);const ke
 function btInit(){btLoad();btInputs();$('metaGo').onclick=()=>{$('metaGo').textContent='計算中…';setTimeout(metaRR,20)};
   $('btIn').addEventListener('change',e=>{const el=e.target.closest('[data-bs]');if(!el)return;const s=+el.dataset.bs,f=el.dataset.f,S=BT.sides[s];
     if(f==='src'){S.src=el.value;btSave();btInputs();return}
-    if(f==='meta'){const tm=(SEED.meta||[])[+el.value];if(tm){S.name=tm.name;S.form=tm.form;S.slots=tm.slots.map(x=>({g:x.g,t2:x.t2,t3:x.t3,tl:(x.tl||[]).map(y=>typeof y==='string'?{k:y,q:'善本'}:{...y}),tln:x.tln||[],pt:x.pt||'',fx:(x.fx||[]).slice(),lv:x.lv?{...x.lv}:undefined}));btSave();btInputs();btRender()}return}
-    if(f==='team'){const tm=TEAMS[+el.value];if(tm){S.name=tm.name;S.form=tm.form;S.slots=tm.slots.map(x=>({g:x.g,t2:x.t2,t3:x.t3,tl:(x.tl||[]).map(y=>typeof y==='string'?{k:y,q:'善本'}:{...y}),tln:x.tln||[],pt:x.pt||'',fx:(x.fx||[]).slice(),lv:x.lv?{...x.lv}:undefined}));btSave();btInputs();btRender()}return}
-    if(el.dataset.i!=null)S.slots[+el.dataset.i][f]=el.value.trim();else S[f]=f==='lv'?num(el.value,50):el.value;btSave();if(f==='form')btInputs();btRender()});
+    if(f==='meta'){const tm=(SEED.meta||[])[+el.value];if(tm){S.name=tm.name;S.form=tm.form;S.slots=tm.slots.map(x=>({g:x.g,t2:x.t2,t3:x.t3,tl:(x.tl||[]).map(y=>typeof y==='string'?{k:y,q:'善本'}:{...y}),tln:x.tln||[],pt:x.pt&&typeof x.pt==='object'?{...x.pt}:(x.pt||''),fx:(x.fx||[]).slice(),lv:x.lv?{...x.lv}:undefined}));btSave();btInputs();btRender()}return}
+    if(f==='team'){const tm=TEAMS[+el.value];if(tm){S.name=tm.name;S.form=tm.form;S.slots=tm.slots.map(x=>({g:x.g,t2:x.t2,t3:x.t3,tl:(x.tl||[]).map(y=>typeof y==='string'?{k:y,q:'善本'}:{...y}),tln:x.tln||[],pt:x.pt&&typeof x.pt==='object'?{...x.pt}:(x.pt||''),fx:(x.fx||[]).slice(),lv:x.lv?{...x.lv}:undefined}));btSave();btInputs();btRender()}return}
+    if(el.dataset.i!=null){const i=+el.dataset.i,sl=S.slots[i],g=G.find(x=>x.id===sl.g),A=`data-bs="${s}" data-i="${i}"`;
+      if(ptApply(sl,f,el.value,g)){btSave();ptRefresh($(`bpt-${s}-${i}`),A,sl.pt,f);$(`bnote-${s}-${i}`).innerHTML=btSlotNote(sl);btRender();return}
+      if(/^(tl|tq)\d$/.test(f)||f==='all'){if(f==='all')sl.all=el.checked;else{sl.tl[+f[2]][f[1]==='l'?'k':'q']=el.value;if(f[1]==='l')sl.tln=[]}btSave();$(`btl-${s}-${i}`).innerHTML=btTlRows(s,i,sl);$(`bnote-${s}-${i}`).innerHTML=btSlotNote(sl);btRender();return}
+      sl[f]=el.value.trim()}else S[f]=f==='lv'?num(el.value,50):el.value;btSave();if(f==='form')btInputs();btRender()});
+  $('btIn').addEventListener('toggle',e=>{const d=e.target.closest&&e.target.closest('[data-bopen]');if(!d)return;d.open?BTOPEN.add(d.dataset.bopen):BTOPEN.delete(d.dataset.bopen)},true);
   const btMove=(s,a,b)=>{const sl=BT.sides[s].slots;if(b<0||b>2||a===b)return;const x=sl.splice(a,1)[0];sl.splice(b,0,x);btSave();btInputs();btRender()};
   $('btIn').addEventListener('click',e=>{const b=e.target.closest('[data-bmv]');if(!b)return;const [s,i,d]=b.dataset.bmv.split(':').map(Number);btMove(s,i,i+d)});
   let bd=null;$('btIn').addEventListener('dragstart',e=>{const c=e.target.closest('[data-bdrag]');if(!c||/INPUT|SELECT/.test(e.target.tagName))return;bd=c.dataset.bdrag.split(':').map(Number);c.classList.add('dragging')});
@@ -1475,7 +1510,7 @@ function gcRender(fresh){if(!GC)gcLoad();const left=20-GC.since,anim=fresh&&gcAn
   if(anim&&GC.last.length){document.querySelectorAll('#gcBox button.gc-act').forEach(b=>b.disabled=true);$('gcSkip').hidden=false;gcReveal(false)}}
 
 /* ---------- 演武大會模擬 ---------- */
-const AR_KEY='sgmdArena';let AR=null;window.__T={getAR:()=>AR,setAR:v=>{AR=v},opt:(...a)=>arOptimize(...a),wr:(...a)=>arWinRate(...a)};
+const AR_KEY='sgmdArena';let AR=null;window.__T={getAR:()=>AR,setAR:v=>{AR=v},getTM:()=>TEAMS,tmRender:()=>tmRenderSlots(),getBT:()=>BT,getPA:()=>PA,opt:(...a)=>arOptimize(...a),wr:(...a)=>arWinRate(...a)};
 const AR_ROUNDS=['g','t','t','g','t','t'];
 function arSave(){try{localStorage.setItem(AR_KEY,JSON.stringify(AR))}catch(e){}}
 function arLoad(){try{AR=JSON.parse(localStorage.getItem(AR_KEY)||'null')}catch(e){AR=null}}
@@ -1906,9 +1941,9 @@ function renderTactics(){
   $('tList').innerHTML=xs.map(t=>{const p=t.probMin==null?'未載明':(t.probMin===t.probMax?t.probMin+'%':t.probMin+'%→'+t.probMax+'%');
     const im=showImg&&img(t.id);const og=t.owner&&G.find(g=>g.name===t.owner);
     return`<article class="card tc" id="tc-${esc(t.id)}"><div class="${im?'tcw':''}">${im?`<img class="thumb" alt="" loading="lazy" src="${esc(im)}">`:''}<div><h3>${esc(t.name)} ${t.quality?`<span class="chip q${esc(t.quality)}">${esc(t.quality)}</span>`:''}</h3>
-    <div class="chips"><span class="chip">${esc(t.type)}</span><span class="chip">${esc(t.attr)}</span><span class="chip">發動率 ${esc(p)}</span>${t.owner?(og?`<button class="chip link" data-gotog="${esc(og.id)}">${esc(t.owner)} 自帶</button>`:'<span class="chip">'+esc(t.owner)+' 自帶</span>'):''}${srcOf(t)==='other'?'<span class="chip">其他來源</span>':''}${t.yan?`<span class="chip" title="原戰法：${esc(t.yan.base)}">衍義・${esc(t.yan.route)}</span>`:''}${t.season?'<span class="chip">'+esc(t.season)+'</span>':''}${t.note?'<span class="chip">'+esc(t.note)+'</span>':''}</div>
+    <div class="chips"><span class="chip">${esc(t.type)}</span><span class="chip">${esc(t.attr)}</span><span class="chip">發動率 ${esc(p)}</span>${t.owner?(og?`<button class="chip link" data-gotog="${esc(og.id)}">${esc(t.owner)} 自帶</button>`:'<span class="chip">'+esc(t.owner)+' 自帶</span>'):''}${t.source==='self'?'<span class="chip mir" title="武將自帶戰法的複本，可裝在其他武將身上，不能裝回原武將">可作鏡本</span>':''}${srcOf(t)==='other'?'<span class="chip">其他來源</span>':''}${t.yan?`<span class="chip" title="原戰法：${esc(t.yan.base)}">衍義・${esc(t.yan.route)}</span>`:''}${t.season?'<span class="chip">'+esc(t.season)+'</span>':''}${t.note?'<span class="chip">'+esc(t.note)+'</span>':''}</div>
     <p>${termify(t.desc)}</p>${(t.segs||[]).length?'<div class="chips">'+t.segs.map(s=>`<span class="chip">${esc(s.kind)} ${s.min===s.max?s.min:s.min+'→'+s.max}%${s.targets>1?' ×'+s.targets+'人':''}${s.hits>1?' ×'+s.hits+'次':''}${s.cond?'（條件）':''}</span>`).join('')+'</div>':''}
-    <div class="row" style="margin-top:10px"><button class="sm" data-use-t="${esc(t.id)}">用於試算</button><button class="sm" data-edit-t="${esc(t.id)}">編輯</button></div></div></div></article>`}).join('')||'<p class="note">沒有符合條件的戰法。</p>';
+    <div class="row" style="margin-top:10px"><button class="sm" data-use-t="${esc(t.id)}">${t.source==='self'?'以原武將試算':'用於試算'}</button>${t.source==='self'?`<button class="sm" data-use-m="${esc(t.id)}">以鏡本試算</button>`:''}<button class="sm" data-edit-t="${esc(t.id)}">編輯</button></div></div></div></article>`}).join('')||'<p class="note">沒有符合條件的戰法。</p>';
 }
 function goTactic(id){
   ['fQ','fQual','fType','fAttr','fSrc','fSeason'].forEach(k=>$(k).value='');
@@ -2104,6 +2139,7 @@ function initUI(){
     const go=e.target.closest('[data-goto]');if(go){e.preventDefault();goTactic(go.dataset.goto);return}
     const gg=e.target.closest('[data-gotog]');if(gg){e.preventDefault();['gQ','gCamp','gArm','gStar','gRole','gSeasonF'].forEach(k=>$(k).value='');showView('generals');renderGenerals();setTimeout(()=>{const el=$('gr-'+gg.dataset.gotog);if(el)el.scrollIntoView({block:'center'})},60);return}
     const nv=e.target.closest('#nav a');if(nv){e.preventDefault();showView(nv.getAttribute('href').slice(1));window.scrollTo(0,0);return}
+    const um=e.target.closest('[data-use-m]');if(um){const t=tById(um.dataset.useM);if(t){const cur=PA.get();if(cur&&cur.selfTactic===t.id){const alt=G.find(x=>x.id!==cur.id&&visG(x));if(alt){PA.id=alt.id;PA.fill();recPts(PA,'a');fillEq(PA,'a')}}if(!$('aT2').value||$('aT2').value===t.name)$('aT2').value=t.name;else $('aT3').value=t.name;SEL=$('aT2').value===t.name?'t2':'t3'}showView('calc');calc();window.scrollTo(0,0);return}
     const ut=e.target.closest('[data-use-t]');if(ut){const t=tById(ut.dataset.useT);if(t){if(t.source==='self'){const g=G.find(x=>x.selfTactic===t.id);if(g){PA.id=g.id;PA.fill()}}else{if(!$('aT2').value||$('aT2').value===t.name)$('aT2').value=t.name;else $('aT3').value=t.name;SEL=$('aT2').value===t.name?'t2':'t3'}}showView('calc');calc();window.scrollTo(0,0);return}
     const ua=e.target.closest('[data-use-ga]');if(ua){PA.id=ua.dataset.useGa;PA.fill();showView('calc');calc();window.scrollTo(0,0);return}
     const ud=e.target.closest('[data-use-gd]');if(ud){PD.id=ud.dataset.useGd;PD.fill();showView('calc');calc();window.scrollTo(0,0);return}
