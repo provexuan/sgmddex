@@ -1575,7 +1575,10 @@ function arRec(kind,id,have){const hg=new Set((have?have.g:AR.g).map(gName)),ht=
       for(const [g,ts] of Object.entries(c.tacs||{}))if(hg.has(g)&&ts.includes(n))out.push(`${g}的${(c.must&&c.must[g]||[]).includes(n)?'剛需':'理想'}戰法`);
       for(const [g,ts] of Object.entries(c.avoid||{}))if(hg.has(g)&&ts.includes(n))out.push(`注意：${g}千萬別帶${n}`);
       if(c.any&&c.any.includes(n))out.push(`${c.name}需要的${n}`);if(c.fire&&c.fire.includes(n))out.push(`${c.name}的火攻來源`);if(c.yao&&c.yao.includes(n))out.push(`${c.name}的妖術來源`)}}
-  if(kind!=='g'){const n=(T.find(t=>t.id===id)||{}).name;if(AR_TUNI[n])out.push(`${n}：${AR_TUNI[n]}`);if(AR_TWEAK[n])out.push(`${n}：${AR_TWEAK[n]}`)}
+  if(kind!=='g'){const t=T.find(x=>x.id===id),n=(t||{}).name,fit=out.length>0,hl=t?tHolders(t,[...hg]):[];
+    if(AR_TUNI[n]&&(fit||AR_TUNIV.includes(n)&&hl.length))out.push(`${n}：${AR_TUNI[n]}`);
+    if(t&&(fit||AR_TUNI[n]))out.push(hl.length?`${n}適合給 ${hl.slice(0,3).map(g=>AR_ALIAS[g.name]||g.name).join('、')}`:`${n}：倉庫目前沒有適合帶的武將（${t.attr==='兵刃'?'需要武力型武將':t.attr==='謀略'?'需要智力型武將':'需要可上陣的武將'}）`);
+    if(AR_TWEAK[n])out.push(`注意：${n}${AR_TWEAK[n]}`)}
   return[...new Set(out)]}
 /* 支援（自選）建議：缺一塊就能湊成核心的武將與戰法 */
 function arSupRec(have){const H=have||AR,hg=new Set(H.g.map(gName)),ht=new Set(H.t.map(x=>(T.find(t=>t.id===x)||{}).name)),gs=[],ts=[];
@@ -1611,8 +1614,9 @@ function arNew(){const P=arPools(),gs=new Set(),ts=new Set();
   AR={stage:'draft',tab:'draft',round:0,g:[...gs],t:[...ts],opts:null,sup:{g:'',t:['','']},teams:[0,1,2].map(()=>({form:DEF_FORM,slots:[0,1,2].map(()=>({g:'',t2:'',t3:''}))})),res:null};arOpts();arSave();arRender()}
 function arOpts(){const P=arPools(),r=AR_ROUNDS[AR.round],set=new Set(r==='g'?AR.g:AR.t),src=r==='g'?P.g:P.t;
   AR.opts=[0,1,2].map(()=>{const gr=sample(src,3,set);gr.forEach(x=>set.add(x.id));return gr.map(x=>x.id)})}
-function arPick(k){const r=AR_ROUNDS[AR.round];(r==='g'?AR.g:AR.t).push(...AR.opts[k]);AR.round++;
-  AR.hres=null;if(AR.round>=6){AR.stage='kit';AR.opts=null;AR.tab='draft'}else if(AR.helper)AR.opts=[[],[],[]];else arOpts();arSave();arRender()}
+function arPick(k){if(AR.helper&&AR.xr!=null){const r=hpCur().k;(r==='g'?AR.g:AR.t).push(...AR.opts[k]);AR.hres=null;AR.opts=[[],[],[]];AR.xr++;if(AR.xr>=2){(AR.xdone=AR.xdone||[]).push(AR.xlab||'州內');AR.xr=null;AR.stage='build';AR.tab='build';AR.opts=null;AR.wr=null}arSave();arRender();return}
+  const r=AR_ROUNDS[AR.round];(r==='g'?AR.g:AR.t).push(...AR.opts[k]);AR.round++;
+  AR.hres=null;if(AR.round>=6){AR.stage='kit';AR.opts=null;AR.tab='draft';AR.kres=null}else if(AR.helper)AR.opts=[[],[],[]];else arOpts();arSave();arRender()}
 /* 自動配隊：依評分選出 9 名武將，平均分到 3 隊；戰法依兵刃／謀略屬性分配 */
 function arAuto(st,silent){const gl=[...st.g,...(st.sup&&st.sup.g?[st.sup.g]:[])].map(id=>G.find(g=>g.id===id)).filter(Boolean),
   tl=[...st.t,...(st.sup?st.sup.t.filter(Boolean).map(n=>(tByName(n)||{}).id):[])].map(id=>T.find(t=>t.id===id)).filter(Boolean);
@@ -1757,6 +1761,11 @@ function arOptCard(kind,id){const x=kind==='g'?G.find(g=>g.id===id):T.find(t=>t.
   return`<div class="ar-oc ${QCLS[q]}">${im?`<img src="${esc(im)}" alt="" loading="lazy">`:'<div class="gc-ph"></div>'}<button type="button" class="link" ${kind==='g'?`data-gotog="${esc(x.id)}"`:`data-goto="${esc(x.id)}"`}>${esc(x.name)}</button><small>${kind==='g'?esc(x.camp+'・'+x.arm+'兵'):esc(x.type+'・'+x.attr)}</small>${st?`<button type="button" class="link sm2" data-goto="${esc(st.id)}">${esc(st.name)}</button>`:''}</div>`}
 /* 戰法的通用評價（依使用者的配將示範整理）：萬用、限定、偏弱 */
 const AR_TUNI={'蹈鋒飲血':'與剛烈互相疊加，被打就越疊越高，武力統率都很高','剛烈':'與蹈鋒飲血互相疊加','戰八方':'萬用，兵刃主 C 輸出或輔助上畏懼都好','避其銳氣':'最好用的減傷紫色戰法','百戰不殆':'大漢盾疊統率','步步為營':'大漢盾好戰法','忘私相助':'大漢盾好戰法','知人善任':'主動隊好用，也能當前排','指點乾坤':'高貴的借刀戰法','金城湯池':'與巍然不動組成很強的抵禦組合','巍然不動':'與金城湯池組成很強的抵禦組合','捨生取義':'追擊隊核心戰法','如有神助':'主動武將很好的增傷','明其虛實':'主動隊好戰法'};
+/* 不限核心、只要有適合的武將就能用的戰法 */
+const AR_TUNIV=['戰八方','避其銳氣','指點乾坤','知人善任'];
+const isBg=g=>(atLv(g,'wu',50)??0)>=(atLv(g,'zhi',50)??0);
+/* 倉庫裡適合帶這個戰法的武將：兵刃戰法給武力型、謀略戰法給智力型，其他類型不限；鏡本不能回到原武將 */
+const tHolders=(t,names)=>{const ideal=n=>AR_CORES.some(c=>((c.tacs||{})[n]||[]).includes(t.name)),hs=names.filter(n=>{const g=realG(n)||G.find(x=>x.name===n);return g&&g.selfTactic!==t.id&&(t.attr==='兵刃'?isBg(g):t.attr==='謀略'?!isBg(g):true)});return hs.sort((a,b)=>ideal(b)-ideal(a)).map(n=>realG(n)||G.find(x=>x.name===n))};
 const AR_TWEAK={'萬軍辟易':'發動率太低的追擊戰法','水淹七軍':'準備控制戰法，泛用性不高','十面埋伏':'期望係數低，給兵刃輔助用','掠陣破軍':'趙雲專屬向','文武雙全':'需要文武主 C 或鎖頭體系'};
 const AR_TSYN=[['剛烈','蹈鋒飲血',0.06],['金城湯池','巍然不動',0.03],['剛烈','橫征暴斂',0.015]]; /* 戰法之間的搭配 */
 const AR_FIREV={'風助火勢':0.045,'烈火焚營':0.03,'烈火張天':0.03,'火羽':0.02};
@@ -1766,76 +1775,136 @@ function arTacFit(n,hg){let v=0,why=[];
     for(const [g,ts] of Object.entries(c.tacs||{}))if(hg.has(g)&&ts.includes(n)){v+=(c.must&&(c.must[g]||[]).includes(n))?0.05:0.03;why.push(`${g}可用`)}
     if(c.any&&c.any.includes(n)){v+=0.015;why.push(`${c.name}需要`)}if(c.fire&&c.fire.includes(n)){v+=AR_FIREV[n]||0.03;why.push(`${c.name}的火攻`)}
     for(const [g,ts] of Object.entries(c.avoid||{}))if(hg.has(g)&&ts.includes(n))v-=0.02}
-  if(AR_TUNI[n])v+=0.01;if(AR_TWEAK[n])v-=0.01;return{v:Math.min(v,0.08),why:[...new Set(why)]}}
+  {const t=tByName(n),hl=t?tHolders(t,[...hg]):[];if(AR_TUNI[n]&&(v>0||AR_TUNIV.includes(n)&&hl.length))v+=0.01;if(t&&!hl.length)v=Math.min(v,0)}if(AR_TWEAK[n])v-=0.01;return{v:Math.min(v,0.08),why:[...new Set(why)]}}
 /* 攻略潛力：已成形的核心依評級計分；只差一張的核心，最好的一個可用自選補上，其餘視為後續選卡的「聽牌」 */
-function arPotential(gids,tids){const hg=new Set(gids.map(gName)),used=new Set(),done=[],near=[];
+function arPotential(gids,tids,opt){opt=opt||{};const cap=opt.goal==='two'?2:3,remG=opt.remG==null?1:opt.remG;const hg=new Set(gids.map(gName)),used=new Set(),done=[],near=[];
   for(const c of AR_CORES){const v=AR_TIERV[c.tier]||0.02;let miss=[],use=[];
     if(c.both){for(const m of c.main)(hg.has(m)?use:miss).push(m);if(c.sub&&miss.length===1&&c.sub[miss[0]]&&(tids||[]).some(id=>(T.find(t=>t.id===id)||{}).name===c.sub[miss[0]])){done.push({c,v:v*0.6,use,up:{miss:miss[0],v:v*0.4}});continue}}else{const m=c.main.concat(c.orMain||[]).find(x=>hg.has(x));if(m)use.push(m);else miss.push(c.main[0])}
     if(c.mates&&!c.both){const m=c.mates.find(x=>hg.has(x));if(m)use.push(m);else{const a=(c.alt||[]).find(x=>hg.has(x));if(a){use.push(a)}else miss.push(c.mates[0])}}
     const alt=!c.both&&c.mates&&!c.mates.some(x=>hg.has(x))&&(c.alt||[]).some(x=>hg.has(x));
     if(!miss.length)done.push({c,v:alt?v*0.6:v,use});else if(miss.length===1)near.push({c,v,use,miss:miss[0]})}
   let sc=0;const hit=[],lis=[];
-  for(const x of done.sort((a,b)=>b.v-a.v)){if(hit.length>=3)break;if(x.use.some(n=>used.has(n)))continue;x.use.forEach(n=>used.add(n));sc+=x.v;hit.push(x.c.name)}
+  const doneX=[];for(const x of done.sort((a,b)=>b.v-a.v)){if(hit.length>=3)break;if(x.use.some(n=>used.has(n)))continue;x.use.forEach(n=>used.add(n));sc+=hit.length<cap?x.v:x.v*0.3;hit.push(x.c.name);doneX.push(x)}
   /* 只剩三隊的空間：已成形的核心佔滿三隊時，其他方向不再加分（避免同時走兩個追擊隊之類的情況） */
-  sc+=0.05*Math.max(0,Math.min(hit.length,3)-1); /* 已定下方向的隊伍越多越好（三隊都要有實力） */
-  const room=3-hit.length,nr0=near.filter(x=>!x.use.some(n=>used.has(n))).sort((a,b)=>b.v-a.v);let nr=nr0.slice(0,Math.max(0,room));
+  sc+=0.05*Math.max(0,Math.min(hit.length,cap)-1); /* 已定下方向的隊伍越多越好（三隊都要有實力） */
+  const room=cap-hit.length,nr0=near.filter(x=>!x.use.some(n=>used.has(n))).sort((a,b)=>b.v-a.v);let nr=nr0.slice(0,Math.max(0,room));
   /* 例外：三隊已滿，但只差一張的核心比最弱的一隊強很多時，可以用它取代那一隊 */
   const weakest=done.filter(x=>hit.includes(x.c.name)).reduce((m,x)=>Math.min(m,x.v),9);
   if(!room&&nr0[0]&&nr0[0].v*0.8>weakest+0.02){nr=[{...nr0[0],v:(nr0[0].v*0.8-weakest)/0.8,rep:true}];}
   /* 自選武將只有一個：在「補齊只差一張的核心」與「把替代成形的核心補成完整版」之間擇優 */
   const ups=done.filter(x=>x.up&&hit.includes(x.c.name)).map(x=>({miss:x.up.miss,v:x.up.v,name:x.c.name,up:true}));
   const cand=[...nr.map(x=>({miss:x.miss,v:x.v*0.8,name:x.c.name,rep:x.rep})),...ups].sort((a,b)=>b.v-a.v);
-  if(cand[0]){sc+=cand[0].v;lis.push(cand[0].rep?`${cand[0].miss}（補上後${cand[0].name}比目前最弱的一隊強，可取代）`:cand[0].up?`${cand[0].miss}（自選補上，${cand[0].name}更完整）`:`${cand[0].miss}（用自選補上即成${cand[0].name}隊）`)}
-  for(const x of nr.filter(x=>!cand[0]||x.miss!==cand[0].miss)){sc+=x.v*0.25;lis.push(`${x.miss}（後續選卡可等，${x.c.name}隊）`)}
-  if(!room&&!nr.length&&near.length)lis.push('三隊方向已定，其他核心不再加分');
+  /* 自選武將只有一名：只有最好的一個缺口算自選；其餘缺口要在之後的武將輪剛好出現，依剩餘武將輪數打折，沒有武將輪就不加分 */
+  if(cand[0]){sc+=cand[0].v;lis.push(cand[0].rep?`自選 ${cand[0].miss}：補上後${cand[0].name}比目前最弱的一隊強，可取代`:cand[0].up?`自選 ${cand[0].miss}：${cand[0].name}更完整`:`自選 ${cand[0].miss}：補上即成${cand[0].name}隊`)}
+  const wf=0.25*Math.min(1,remG*0.5);
+  for(const x of nr.filter(x=>!cand[0]||x.miss!==cand[0].miss)){sc+=x.v*wf;lis.push(remG>0?`${x.c.name}隊還缺 ${x.miss}：自選已有安排，只能在後續 ${remG} 輪武將中碰運氣`:`${x.c.name}隊還缺 ${x.miss}：自選已有安排，後續已無武將輪，不列入評分`)}
+  if(!room&&!nr.length&&near.length)lis.push(`${cap===2?'兩':'三'}隊方向已定，其他核心不再加分`);
   let tf=0;const tn=new Set((tids||[]).map(id=>(T.find(t=>t.id===id)||{}).name));for(const n of tn)if(n)tf+=arTacFit(n,hg).v;
   for(const [x,y,w] of AR_TSYN)if(tn.has(x)&&tn.has(y))tf+=w;sc+=Math.min(tf,0.8);
-  return{sc,hit,lis}}
+  return{sc,hit,lis,doneX,sup:cand[0]?cand[0].miss:null,cap}}
 /* ---------- 配將助手：照實際情況輸入，分析該選哪一組 ---------- */
 function arHelpNew(){AR={stage:'draft',tab:'draft',helper:true,edit:true,round:0,g:[],t:[],opts:[[],[],[]],sup:{g:'',t:['','']},teams:[0,1,2].map(()=>({form:DEF_FORM,slots:[0,1,2].map(()=>({g:'',t2:'',t3:''}))})),res:null,hres:null};arSave();arRender()}
 /* 評估一份倉庫的潛力：加上攻略建議的支援後自動配隊，再對主流隊伍試算三戰兩勝至少贏兩隊的機率 */
-function arHelpScore(g,t){const st={g:[...g],t:[...t],sup:{g:'',t:['','']},teams:null};const sr=arSupRec(st);
-  const sg=(sr.g[0]||[])[0],gg=sg&&realG(sg);if(gg&&!st.g.includes(gg.id))st.sup.g=gg.id;st.sup.t=sr.t.slice(0,2).map(x=>x[0]).concat(['','']).slice(0,2);
+function arHelpScore(g,t,opt){opt=opt||{};const st={g:[...g],t:[...t],sup:{g:'',t:['','']},teams:null};const sr=arSupRec(st);
+  const pt=arPotential(g,t,opt),sg=pt.sup||(sr.g[0]||[])[0],gg=sg&&realG(sg);if(gg&&!st.g.includes(gg.id))st.sup.g=gg.id;st.sup.t=sr.t.slice(0,2).map(x=>x[0]).concat(['','']).slice(0,2);
   arOptSync(st,30);const vb=metaTeams();const wr=st.teams.map(tm=>tm.slots.some(sl=>sl.g)?vb.reduce((a,x)=>a+(arBattle(tm,x).win?1:0),0)/vb.length:0);
   const p2=wr[0]*wr[1]+wr[0]*wr[2]+wr[1]*wr[2]-2*wr[0]*wr[1]*wr[2];const gb=st.teams.reduce((a,tm)=>a+arGuide(tm).b,0);
-  const pt=arPotential(g,t),fill=Math.min(1,g.length/9);
-  return{p2,wr,pot:pt,score:fill*(p2+gb/3)+pt.sc*2,hit:pt.hit,lis:pt.lis,teams:st.teams,sup:st.sup}}
-async function arHelpRun(){const r=AR_ROUNDS[AR.round],b=$('hpGo');const tick=async m=>{if(b)b.textContent=m;await new Promise(z=>setTimeout(z,20))};
+  const p3=wr[0]*wr[1]*wr[2],m=opt.goal==='two'?p2:0.5*p2+0.5*p3,fill=Math.min(1,g.length/9);
+  return{p2,p3,wr,pot:pt,score:fill*(m+gb/3)+pt.sc*2,hit:pt.hit,lis:pt.lis,teams:st.teams,sup:st.sup}}
+/* 配將助手的輪次：一般 6 輪（每組 3 張）；晉級淘汰賽前的額外選卡為 2 名武將、3 個戰法 */
+const hpCur=()=>AR.xr!=null?{k:AR.xr===0?'g':'t',n:AR.xr===0?2:3,i:AR.xr,N:2,ex:true}:{k:AR_ROUNDS[AR.round],n:3,i:AR.round,N:6,ex:false};
+/* 這一輪之後還剩幾輪武將 */
+const hpRemG=inc=>AR.xr!=null?(inc&&AR.xr===0?1:0):AR_ROUNDS.slice(AR.round+(inc?0:1)).filter(x=>x==='g').length;
+const hpOpt=inc=>({goal:AR.goal||'three',remG:hpRemG(inc)});
+/* 一個核心還缺哪些戰法 */
+function arCoreNeeds(c,hg,tn,use){const need=[];
+  for(const [g,ts] of Object.entries(c.must||{}))if(use.includes(g)&&!ts.some(x=>tn.has(x)))need.push(`${g}剛需${ts[0]}`);
+  if(c.fire&&!c.fire.some(x=>tn.has(x))&&!(c.fireG||[]).some(n=>hg.has(n)))need.push(`火攻來源（${c.fire.slice(0,2).join('或')}）`);
+  if(c.yao&&!c.yao.some(x=>tn.has(x))&&!(c.yaoG||[]).some(n=>hg.has(n)))need.push(`妖術來源（${c.yao[0]}）`);
+  if(c.any&&!c.any.some(x=>tn.has(x)))need.push(`${c.any.slice(0,2).join('或')}`);
+  const ideal=[...new Set(Object.entries(c.tacs||{}).filter(([g])=>use.includes(g)).flatMap(([,ts])=>ts))],have=ideal.filter(x=>tn.has(x));
+  return{need,have,want:have.length?[]:ideal.slice(0,3)}}
+/* 目前進度：已經能組的隊伍、各隊還差什麼、距離目標還差幾隊 */
+function arProgHtml(gids,tids,opt){const P=arPotential(gids,tids,opt),hg=new Set(gids.map(gName)),tn=new Set(tids.map(id=>(T.find(t=>t.id===id)||{}).name)),cap=P.cap,k=P.doneX.length;
+  const rows=P.doneX.map(x=>{const n=arCoreNeeds(x.c,hg,tn,x.use);return`<li><b>${esc(x.c.name)}（${x.c.tier}）</b>：${esc(x.use.join('、'))}${n.have.length?'｜已有 '+esc(n.have.join('、')):''}${n.need.length?'｜<span class="warn">還缺 '+esc(n.need.join('、'))+'</span>':n.want.length?'｜理想戰法尚未取得：'+esc(n.want.join('、')):'｜核心戰法已齊'}</li>`}).join('');
+  const sum=k>=cap?`已能組出 ${k} 隊，達到目標，接下來以補齊各隊戰法與第${cap===2?'三':'四'}隊為主`:`已能組出 ${k} 隊，距離目標還差 ${cap-k} 隊`;
+  return`<div class="ar-prog"><p class="note" style="margin:6px 0 2px"><b>目前進度（目標：${cap===2?'集中兩隊強':'三隊都強'}）</b>：${esc(sum)}。</p>${rows?`<ul class="note" style="margin:2px 0 0 18px">${rows}</ul>`:''}${P.lis.length?`<p class="note" style="margin:2px 0">還差：${esc(P.lis.join('；'))}</p>`:''}</div>`}
+async function arHelpRun(){const r=hpCur().k,b=$('hpGo'),o=hpOpt();const tick=async m=>{if(b)b.textContent=m;await new Promise(z=>setTimeout(z,20))};
   if(AR.opts.every(gr=>!gr.length)){arToast('請先輸入這一輪的選項');return}
-  await tick('分析中… 0／4');const base=arHelpScore(AR.g,AR.t);const out=[];
+  await tick('分析中… 0／4');const base=arHelpScore(AR.g,AR.t,o);const out=[];
   for(let k=0;k<3;k++){await tick(`分析中… ${k+1}／4`);const gr=AR.opts[k];if(!gr.length){out.push(null);continue}
-    const g=r==='g'?[...AR.g,...gr]:AR.g,t=r==='t'?[...AR.t,...gr]:AR.t;const v=arHelpScore(g,t);v.rec=[...new Set(gr.flatMap(id=>arRec(r,id)))];out.push(v)}
-  const best=out.reduce((bi,v,i)=>v&&(bi<0||v.score>out[bi].score)?i:bi,-1);AR.hres={base,out,best,round:AR.round};arSave();arRender()}
-function arHelpHtml(){const r=AR_ROUNDS[AR.round],H=AR.hres&&AR.hres.round===AR.round?AR.hres:null,gN=id=>gName(id),tN=id=>(T.find(t=>t.id===id)||{}).name||'?';
+    const g=r==='g'?[...AR.g,...gr]:AR.g,t=r==='t'?[...AR.t,...gr]:AR.t;const v=arHelpScore(g,t,o);v.rec=[...new Set(gr.flatMap(id=>arRec(r,id)))];out.push(v)}
+  const best=out.reduce((bi,v,i)=>v&&(bi<0||v.score>out[bi].score)?i:bi,-1);AR.hres={base,out,best,round:AR.round,xr:AR.xr};arSave();arRender()}
+function arHelpHtml(){const C=hpCur(),r=C.k,H=AR.hres&&AR.hres.round===AR.round&&AR.hres.xr==AR.xr?AR.hres:null,gN=id=>gName(id),tN=id=>(T.find(t=>t.id===id)||{}).name||'?';
   const pct=x=>Math.round(x*100)+'%';
   let h=`<div class="card" style="margin-bottom:10px"><p style="margin:0 0 6px"><b>配將助手</b>　<span class="note">照遊戲畫面輸入你的倉庫和這一輪的三組選項，按「分析」後會依攻略原則與對戰試算建議選哪一組。</span></p>
-  <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><label class="chk" style="gap:6px">目前是第 <select id="hpRound">${AR_ROUNDS.map((x,i)=>`<option value="${i}"${i===AR.round?' selected':''}>${i+1}（${x==='g'?'武將':'戰法'}）</option>`).join('')}</select> 輪</label><button type="button" id="hpKit" class="sm">選卡已結束，前往錦囊</button></div>
-  <p class="note" style="margin:8px 0 4px">我的倉庫：武將 ${AR.g.length}／10、戰法 ${AR.t.length}／20</p>
+  <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">${C.ex?`<b>${esc(AR.xlab||'州內')}淘汰賽前的額外選卡</b><button type="button" id="hpXCancel" class="sm">取消額外選卡</button>`:`<label class="chk" style="gap:6px">目前是第 <select id="hpRound">${AR_ROUNDS.map((x,i)=>`<option value="${i}"${i===AR.round?' selected':''}>${i+1}（${x==='g'?'武將':'戰法'}）</option>`).join('')}</select> 輪</label><button type="button" id="hpKit" class="sm">選卡已結束，前往錦囊</button>`}<label class="chk" style="gap:6px">目標 <select id="hpGoal"><option value="three"${(AR.goal||'three')==='three'?' selected':''}>三隊都強</option><option value="two"${AR.goal==='two'?' selected':''}>集中兩隊強</option></select></label></div>
+  <p class="note" style="margin:8px 0 4px">我的倉庫：武將 ${AR.g.length} 名、戰法 ${AR.t.length} 個</p>
   <div class="ar-add"><input id="hpAddG" data-ac="g" autocomplete="off" placeholder="加入武將到倉庫"><button type="button" id="hpAddGB" class="sm">加入</button><input id="hpAddT" data-ac="t" autocomplete="off" placeholder="加入戰法到倉庫"><button type="button" id="hpAddTB" class="sm">加入</button></div>
-  <div class="row" style="gap:4px;flex-wrap:wrap;margin-top:6px">${AR.g.map(id=>`<span class="chip">${esc(gN(id))}<button class="ar-x" style="position:static;margin-left:4px" data-hpdel="g|${esc(id)}">×</button></span>`).join('')}${AR.t.map(id=>`<span class="chip">${esc(tN(id))}<button class="ar-x" style="position:static;margin-left:4px" data-hpdel="t|${esc(id)}">×</button></span>`).join('')||''}</div></div>`;
-  h+=`<p><b>第 ${AR.round+1}／6 輪：三組${r==='g'?'武將':'戰法'}選項</b>${H?`　<span class="note">目前倉庫的預估：三戰兩勝至少贏兩隊 ${pct(H.base.p2)}</span>`:''}</p><div class="ar-opts">${AR.opts.map((gr,k)=>{const v=H&&H.out[k];
+  <div class="row" style="gap:4px;flex-wrap:wrap;margin-top:6px">${AR.g.map(id=>`<span class="chip">${esc(gN(id))}<button class="ar-x" style="position:static;margin-left:4px" data-hpdel="g|${esc(id)}">×</button></span>`).join('')}${AR.t.map(id=>`<span class="chip">${esc(tN(id))}<button class="ar-x" style="position:static;margin-left:4px" data-hpdel="t|${esc(id)}">×</button></span>`).join('')||''}</div>${AR.g.length?arProgHtml(AR.g,AR.t,hpOpt(true)):''}</div>`;
+  h+=`<p><b>${C.ex?`額外選卡第 ${C.i+1}／2 次：三組${r==='g'?'武將（每組 2 名）':'戰法（每組 3 個）'}`:`第 ${AR.round+1}／6 輪：三組${r==='g'?'武將':'戰法'}`}選項</b>${H?`　<span class="note">目前倉庫的預估：三戰兩勝至少贏兩隊 ${pct(H.base.p2)}</span>`:''}</p><div class="ar-opts">${AR.opts.map((gr,k)=>{const v=H&&H.out[k];
     return`<div class="card ar-opt"${H&&H.best===k?' style="outline:2px solid var(--acc,#b8860b)"':''}>${H&&H.best===k?`<p style="margin:0 0 4px"><b>建議選這組</b>${(()=>{const sc=H.out.filter(Boolean).map(x=>x.score).sort((a,b)=>b-a);return sc.length>1&&sc[0]-sc[1]<0.04?'<span class="note">　與次佳差距很小，可依自己的規劃選擇</span>':''})()}</p>`:''}<div class="ar-ocs">${gr.map(id=>`<div style="position:relative">${arOptCard(r,id)}<button class="ar-x" data-hpox="${k}|${esc(id)}" aria-label="移除">×</button></div>`).join('')}</div>
-    ${gr.length<3?`<div class="ar-add" style="margin-top:4px"><input id="hpO${k}" data-ac="${r}" autocomplete="off" placeholder="輸入${r==='g'?'武將':'戰法'}名稱"><button type="button" class="sm" data-hpadd="${k}">加入</button></div>`:''}
-    ${v?`<p class="note" style="margin:6px 0 2px">選這組後：至少贏兩隊 <b>${pct(v.p2)}</b>（${v.p2>=H.base.p2?'+':''}${Math.round((v.p2-H.base.p2)*100)}）｜三隊勝率 ${v.wr.map(pct).join('／')}</p><p class="note" style="margin:2px 0">綜合評分 <b>${Math.round(v.score*100)}</b>（${v.score>=H.base.score?'+':''}${Math.round((v.score-H.base.score)*100)}）</p>${v.hit.length?`<p class="note" style="margin:2px 0">已成形的核心：${esc(v.hit.join('、'))}</p>`:''}${v.lis.length?`<p class="note" style="margin:2px 0">聽牌：${esc(v.lis.join('、'))}</p>`:''}${v.rec.length?`<p class="note" style="margin:2px 0;color:var(--acc,#b8860b)">攻略推薦：${esc(v.rec.join('；'))}</p>`:''}`:(()=>{const rc=[...new Set(gr.flatMap(id=>arRec(r,id)))];return rc.length?`<p class="note" style="margin:4px 0;color:var(--acc,#b8860b)">攻略推薦：${esc(rc.join('；'))}</p>`:''})()}
+    ${gr.length<C.n?`<div class="ar-add" style="margin-top:4px"><input id="hpO${k}" data-ac="${r}" autocomplete="off" placeholder="輸入${r==='g'?'武將':'戰法'}名稱"><button type="button" class="sm" data-hpadd="${k}">加入</button></div>`:''}
+    ${v?`<p class="note" style="margin:6px 0 2px">選這組後：至少贏兩隊 <b>${pct(v.p2)}</b>（${v.p2>=H.base.p2?'+':''}${Math.round((v.p2-H.base.p2)*100)}）｜三隊全勝 ${pct(v.p3)}｜三隊勝率 ${v.wr.map(pct).join('／')}</p><p class="note" style="margin:2px 0">綜合評分 <b>${Math.round(v.score*100)}</b>（${v.score>=H.base.score?'+':''}${Math.round((v.score-H.base.score)*100)}）</p>${v.hit.length?`<p class="note" style="margin:2px 0">已成形的核心：${esc(v.hit.join('、'))}</p>`:''}${v.lis.length?`<p class="note" style="margin:2px 0">還差：${esc(v.lis.join('；'))}</p>`:''}${v.rec.length?`<p class="note" style="margin:2px 0;color:var(--acc,#b8860b)">攻略推薦：${esc(v.rec.join('；'))}</p>`:''}`:(()=>{const rc=[...new Set(gr.flatMap(id=>arRec(r,id)))];return rc.length?`<p class="note" style="margin:4px 0;color:var(--acc,#b8860b)">攻略推薦：${esc(rc.join('；'))}</p>`:''})()}
     <button class="pri" data-arpick="${k}" type="button"${gr.length?'':' disabled'}>選擇這組</button></div>`}).join('')}</div>
-  <div class="row" style="gap:8px;margin-top:8px"><button class="pri" id="hpGo" type="button">分析這三組</button><span class="note">綜合評分＝對戰試算（武將越齊權重越高；會先依攻略建議放入自選再自動配隊，並與 ${(SEED.meta||[]).length} 支主流隊伍試算）＋攻略潛力（已成形的核心，加上只差一張、可用自選或後續選卡補上的核心）。前幾輪武將還不齊時，主要看攻略潛力。勝率僅供相對比較。</span></div>`;
+  <div class="row" style="gap:8px;margin-top:8px"><button class="pri" id="hpGo" type="button">分析這三組</button><span class="note">綜合評分＝對戰試算（武將越齊權重越高；會先依攻略建議放入自選再自動配隊，並與 ${(SEED.meta||[]).length} 支主流隊伍試算）＋攻略潛力（已成形的核心，加上只差一張的核心：自選武將只有一名，只算最好的一個缺口，其餘依剩餘武將輪數打折）。目標選「三隊都強」時兼看三隊全勝機率，選「集中兩隊強」時只看至少贏兩隊。前幾輪武將還不齊時，主要看攻略潛力。勝率僅供相對比較。</span></div>`;
   return h}
-function arHelpKitHtml(){const sr=arSupRec(),gs=AR.g.map(gName),hasT=n=>AR.t.some(id=>(T.find(t=>t.id===id)||{}).name===n);
-  const purple=[['如沐春風','皇甫嵩','大漢盾可取代洗筋伐髓'],['火羽','陸遜','陸遜的火攻來源'],['曲辭諂媚','姜維','姜維隊更強'],['如有神助','陸遜','主動武將很好的增傷'],['如有神助','張寧','主動武將很好的增傷'],['避其銳氣','','最好用的減傷紫色戰法，讓較弱的隊伍穩定一些']].filter(([n,g])=>(!g||gs.includes(g))&&!hasT(n)).filter((x,i,a)=>a.findIndex(y=>y[0]===x[0])===i);
-  return`<div class="card"><p style="margin:0 0 6px"><b>錦囊與自選建議</b></p>
-  ${purple.length?`<p class="note">錦囊若選紫色戰法，建議：${esc(purple.map(x=>x[0]+'（'+x[2]+'）').join('、'))}；能省下一個自選戰法格。</p>`:'<p class="note">目前沒有特別需要的紫色戰法；若核心已成形，骰掉用不到的武將或戰法通常比較划算。</p>'}
-  ${sr.g.length||sr.t.length?`<p class="note">自選建議：${sr.g.length?'武將 '+esc(sr.g.slice(0,3).map(x=>x[0]+'（'+x[1]+'）').join('、')):''}${sr.g.length&&sr.t.length?'；':''}${sr.t.length?'戰法 '+esc(sr.t.slice(0,3).map(x=>x[0]+'（'+x[1]+'）').join('、')):''}。</p>`:''}
-  <p class="note">三種錦囊怎麼選：骰謀略或追擊戰法，適合缺某個核心戰法、想把自選留給別的位置時；骰武將，適合某隊缺合適的輔助或輸出；紫色戰法最穩，避其銳氣補減傷、如有神助補主動增傷、火羽補火攻。這一步本來就有運氣成分，沒有一定最好的選擇。</p><p class="note">用完錦囊後，請在「配隊」頁的倉庫照實際結果修改，再按「自動配隊」。</p><button class="pri" id="hpBuild" type="button">前往配隊</button></div>`}
+/* 錦囊建議：先依目前倉庫排出三隊，找出用不到的卡，再判斷哪一種錦囊最划算 */
+function arKitRec(){const o=hpOpt(),st={g:[...AR.g],t:[...AR.t],sup:{g:'',t:['','']},teams:null};const pt=arPotential(AR.g,AR.t,o),sg=pt.sup&&realG(pt.sup);if(sg&&!st.g.includes(sg.id))st.sup.g=sg.id;arOptSync(st,20);
+  const inG=new Set(st.teams.flatMap(tm=>tm.slots.map(sl=>sl.g).filter(Boolean))),inT=new Set(st.teams.flatMap(tm=>tm.slots.flatMap(sl=>[sl.t2,sl.t3]).filter(Boolean)));
+  const uG=AR.g.filter(id=>!inG.has(id)).map(id=>G.find(g=>g.id===id)).filter(Boolean).sort((a,b)=>arVal('g',a)-arVal('g',b));
+  const uT=AR.t.filter(id=>!inT.has((T.find(t=>t.id===id)||{}).name)).map(id=>T.find(t=>t.id===id)).filter(Boolean).sort((a,b)=>arVal('t',a)-arVal('t',b));
+  const gs=AR.g.map(gName),hasT=n=>AR.t.some(id=>(T.find(t=>t.id===id)||{}).name===n);
+  const purple=[['如沐春風','皇甫嵩','大漢盾可取代洗筋伐髓'],['火羽','陸遜','陸遜的火攻來源'],['曲辭諂媚','姜維','姜維隊更強'],['如有神助','陸遜','主動武將很好的增傷'],['如有神助','張寧','主動武將很好的增傷'],['避其銳氣','','最好用的減傷紫色戰法，讓較弱的隊伍穩定一些']].filter(([n,g])=>(!g||gs.includes(g))&&!hasT(n)&&tByName(n)).filter((x,i,a)=>a.findIndex(y=>y[0]===x[0])===i);
+  const members=st.teams.flatMap(tm=>tm.slots.map(sl=>G.find(g=>g.id===sl.g)).filter(Boolean)),nB=members.filter(isBg).length,nM=members.length-nB;
+  const tc=AR.g.some(id=>gName(id)==='馬騰')?'追擊':nM>nB?'謀略':'兵刃';
+  const wr=st.teams.map(tm=>tm.slots.filter(sl=>sl.g).length),weak=wr.indexOf(Math.min(...wr));
+  const weakHasSup=st.teams[weak].slots.some(sl=>{const g=G.find(x=>x.id===sl.g);return g&&gCat(g).has('輔助')});
+  let k,why,def={g:(uG[0]||{}).id,gc:weakHasSup?(uG[0]&&isBg(uG[0])?'兵刃':'謀略'):'輔助',t:uT.slice(0,2).map(t=>t.id),tc};
+  if(purple[0]&&purple[0][1]){k='p';def.p=purple[0][0];why=`倉庫有${purple[0][1]}，紫色戰法${purple[0][0]}（${purple[0][2]}）比隨機骰卡更穩定`}
+  else if(uT.length>=2){k='t';why=`${uT[0].name}、${uT[1].name}目前排不進三隊，骰成${tc}戰法比較有機會補到主力需要的戰法`}
+  else if(uG.length){k='g';why=`${uG[0].name}目前排不進三隊，骰成${def.gc}武將可補強部隊${'一二三'[weak]}`}
+  else{k='p';def.p=(purple[0]||['避其銳氣'])[0];why='三隊都已用到倉庫裡的卡，選紫色戰法最穩，不會骰掉主力'}
+  return{k,why,def,uG:uG.map(g=>g.id),uT:uT.map(t=>t.id),purple}}
+function arHelpKitHtml(){if(!AR.kres)AR.kres=arKitRec();const R=AR.kres,k=AR.kitSel||R.k,gs=AR.g.map(id=>G.find(g=>g.id===id)).filter(Boolean),ts=AR.t.map(id=>T.find(t=>t.id===id)).filter(Boolean);
+  const purple=T.filter(t=>inSeason(t)&&t.source==='inherit'&&t.quality==='紫'&&!AR.t.includes(t.id)).sort((a,b)=>a.name.localeCompare(b.name,'zh-Hant'));
+  const opt=(arr,f,v)=>arr.map(x=>`<option value="${esc(x.id)}"${x.id===v?' selected':''}>${esc(f(x))}</option>`).join(''),cat=(a,v)=>a.map(c=>`<option${c===v?' selected':''}>${c}</option>`).join('');
+  const pv=(tByName(R.def.p||'')||{}).id;
+  return`<div class="card"><p style="margin:0 0 6px"><b>最後一步：選錦囊</b>　<span class="note">先看建議，在遊戲中使用錦囊後，把實際結果填在下面，再前往配隊。</span></p>
+  <p class="note" style="color:var(--acc,#b8860b);margin:0 0 4px">建議：${esc({g:'骰武將',t:'骰戰法',p:'自選紫色戰法'}[R.k])}。${esc(R.why)}。</p>
+  ${R.uG.length||R.uT.length?`<p class="note" style="margin:0 0 4px">目前排不進三隊的卡：${esc([...R.uG.map(gName),...R.uT.map(id=>(T.find(t=>t.id===id)||{}).name)].join('、'))}</p>`:''}
+  ${arProgHtml(AR.g,AR.t,hpOpt())}</div>
+  <div class="ar-kits" style="margin-top:10px">
+  <label class="card ar-kit${k==='g'?' on':''}"><input type="radio" name="kit" value="g"${k==='g'?' checked':''}><b>骰武將</b><span class="note">放入的武將與類別，以及實際骰到的武將。</span>
+    <select id="kitG">${opt(gs,g=>g.name+'（'+[...gCat(g)].join('、')+'）',R.def.g)}</select><select id="kitGc">${cat(['兵刃','謀略','輔助'],R.def.gc)}</select><input id="kitGr" data-ac="g" autocomplete="off" placeholder="骰到的武將"></label>
+  <label class="card ar-kit${k==='t'?' on':''}"><input type="radio" name="kit" value="t"${k==='t'?' checked':''}><b>骰戰法</b><span class="note">放入的 2 個戰法與類別，以及實際骰到的戰法。</span>
+    ${[0,1].map(i=>`<div class="fields" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:6px"><select id="kitT${i}">${opt(ts,t=>t.name,(R.def.t||[])[i])}</select><select id="kitTc${i}">${cat(['兵刃','謀略','追擊'],R.def.tc)}</select></div><input id="kitTr${i}" data-ac="t" autocomplete="off" placeholder="骰到的戰法 ${i+1}">`).join('')}</label>
+  <label class="card ar-kit${k==='p'?' on':''}"><input type="radio" name="kit" value="p"${k==='p'?' checked':''}><b>自選紫色戰法</b><span class="note">選擇加入倉庫的紫色戰法。</span>
+    <select id="kitP">${opt(purple,t=>t.name+'（'+t.type+'・'+t.attr+'）',pv)}</select></label></div>
+  <div class="row" style="margin-top:10px;gap:8px"><button class="pri" id="hpKitGo" type="button">記錄錦囊結果並前往配隊</button><button id="hpBuild" type="button">略過，直接配隊</button></div>`}
+/* 配將助手：記錄實際錦囊結果 */
+function arHelpKit(){const k=AR.kitSel||(AR.kres||{}).k||'g',rep=(arr,a,b)=>arr.map(x=>x===a?b:x);let msg='';
+  if(k==='g'){const id=$('kitG').value,old=G.find(g=>g.id===id),nw=G.find(g=>g.name===$('kitGr').value.trim());if(!old)return arToast('請選擇放入的武將');if(!nw)return arToast('請輸入骰到的武將');if(nw.id!==id&&AR.g.includes(nw.id))return arToast('倉庫已有這名武將');
+    AR.g=rep(AR.g,id,nw.id);AR.teams.forEach(tm=>tm.slots.forEach(sl=>{if(sl.g===id)sl.g=nw.id}));msg=`骰武將：${old.name} → ${nw.name}（${$('kitGc').value}）`}
+  else if(k==='t'){const sel=[0,1].map(i=>[$('kitT'+i).value,tByName($('kitTr'+i).value.trim()),$('kitTc'+i).value]);if(sel[0][0]===sel[1][0])return arToast('請選擇兩個不同的戰法');if(sel.some(x=>!x[1]))return arToast('請輸入兩個骰到的戰法');
+    for(const [id,nw] of sel){const on=(T.find(t=>t.id===id)||{}).name;AR.t=rep(AR.t,id,nw.id);AR.teams.forEach(tm=>tm.slots.forEach(sl=>{for(const kk of ['t2','t3'])if(sl[kk]===on)sl[kk]=''}))}
+    msg='骰戰法：'+sel.map(([id,nw,c])=>`${(T.find(t=>t.id===id)||{}).name} → ${nw.name}（${c}）`).join('、')}
+  else{const t=T.find(x=>x.id===$('kitP').value);if(!t)return arToast('請選擇紫色戰法');if(!AR.t.includes(t.id))AR.t.push(t.id);msg=`自選紫色戰法：${t.name}`}
+  AR.kit=msg;AR.stage='build';AR.tab='build';AR.wr=null;if(!AR.teams.some(tm=>tm.slots.some(sl=>sl.g)))arAuto(AR);arSave();arRender();arToast(msg)}
 function arHelpBind(){const box=$('arBox');if(!box)return;
   if($('hpRound'))$('hpRound').onchange=e=>{AR.round=+e.target.value;AR.opts=[[],[],[]];AR.hres=null;arSave();arRender()};
-  if($('hpKit'))$('hpKit').onclick=()=>{AR.stage='kit';AR.opts=null;arSave();arRender()};
+  if($('hpKit'))$('hpKit').onclick=()=>{AR.stage='kit';AR.opts=null;AR.kres=null;arSave();arRender()};
+  if($('hpGoal'))$('hpGoal').onchange=e=>{AR.goal=e.target.value;AR.hres=null;AR.kres=null;arSave();arRender()};
+  if($('hpXCancel'))$('hpXCancel').onclick=()=>{AR.xr=null;AR.stage='build';AR.tab='build';AR.opts=null;AR.hres=null;arSave();arRender()};
+  if($('hpKitGo'))$('hpKitGo').onclick=arHelpKit;
+  box.querySelectorAll('[data-hpx]').forEach(b=>b.onclick=()=>{AR.xr=0;AR.xlab=b.dataset.hpx;AR.stage='draft';AR.tab='draft';AR.opts=[[],[],[]];AR.hres=null;arSave();arRender()});
   if($('hpBuild'))$('hpBuild').onclick=()=>{AR.stage='build';AR.tab='build';arSave();arRender()};
   if($('hpGo'))$('hpGo').onclick=()=>{$('hpGo').disabled=true;arHelpRun()};
   const addW=(k,inp)=>{const v=$(inp).value.trim();if(k==='g'){const g=G.find(x=>x.name===v);if(!g)return arToast('找不到這名武將');if(AR.g.includes(g.id))return arToast('倉庫已有這名武將');AR.g.push(g.id)}else{const t=tByName(v);if(!t)return arToast('找不到這個戰法');if(AR.t.includes(t.id))return arToast('倉庫已有這個戰法');AR.t.push(t.id)}AR.hres=null;arSave();arRender()};
   if($('hpAddGB')){$('hpAddGB').onclick=()=>addW('g','hpAddG');$('hpAddTB').onclick=()=>addW('t','hpAddT');for(const [i,k] of [['hpAddG','g'],['hpAddT','t']])$(i).addEventListener('keydown',e=>{if(e.key==='Enter')setTimeout(()=>addW(k,i),30)})}
   box.querySelectorAll('[data-hpdel]').forEach(b=>b.onclick=()=>{const [k,id]=b.dataset.hpdel.split('|');if(k==='g')AR.g=AR.g.filter(x=>x!==id);else AR.t=AR.t.filter(x=>x!==id);AR.hres=null;arSave();arRender()});
   box.querySelectorAll('[data-hpox]').forEach(b=>b.onclick=e=>{e.stopPropagation();const [k,id]=b.dataset.hpox.split('|');AR.opts[+k]=AR.opts[+k].filter(x=>x!==id);AR.hres=null;arSave();arRender()});
-  const addO=k=>{const r=AR_ROUNDS[AR.round],v=$('hpO'+k).value.trim(),x=r==='g'?G.find(g=>g.name===v):tByName(v);if(!x)return arToast(r==='g'?'找不到這名武將':'找不到這個戰法');if(AR.opts.flat().includes(x.id))return arToast('已經在選項中');if((r==='g'?AR.g:AR.t).includes(x.id))return arToast('倉庫已有這張卡');AR.opts[k].push(x.id);AR.hres=null;arSave();arRender();setTimeout(()=>{const n=$('hpO'+k);if(n)n.focus()},30)};
+  const addO=k=>{const r=hpCur().k,v=$('hpO'+k).value.trim(),x=r==='g'?G.find(g=>g.name===v):tByName(v);if(!x)return arToast(r==='g'?'找不到這名武將':'找不到這個戰法');if(AR.opts.flat().includes(x.id))return arToast('已經在選項中');if((r==='g'?AR.g:AR.t).includes(x.id))return arToast('倉庫已有這張卡');AR.opts[k].push(x.id);AR.hres=null;arSave();arRender();setTimeout(()=>{const n=$('hpO'+k);if(n)n.focus()},30)};
   box.querySelectorAll('[data-hpadd]').forEach(b=>{const k=+b.dataset.hpadd;b.onclick=()=>addO(k);$('hpO'+k).addEventListener('keydown',e=>{if(e.key==='Enter')setTimeout(()=>addO(k),30)})})}
 /* 演武加點：每名武將 50 點自由分配到武力、智力、統率、先攻（預設全加主屬性） */
 function arPA(g,sl){if(sl.pa)return{wu:0,zhi:0,tong:0,xian:0,...sl.pa};const b=['wu','zhi'].map(k=>atLv(g,k,50)??0);return{wu:b[0]>=b[1]?50:0,zhi:b[0]>=b[1]?0:50,tong:0,xian:0}}
@@ -1868,7 +1937,7 @@ function arRender(){if(!AR)arLoad();const box=$('arBox');
     <div class="ar-row">${tm.slots.map((sl,j)=>{const g=sl.g&&G.find(x=>x.id===sl.g),st=g&&tById(g.selfTactic),im=g&&img(g.id);
       return`<div class="ar-sl"><div class="ar-por${g?'':' empty'}" data-drop="g|${i}|${j}"${g?` draggable="true" data-drag="g|${esc(g.id)}"`:''}>${g?(im?`<img src="${esc(im)}" alt="" draggable="false">`:'')+`<span>${esc(g.name)}</span><button class="ar-x" data-arx="${i}|${j}|g" aria-label="移除">×</button>`:'<span>＋武將</span>'}</div>${g?arStatLine(g,sl,i,j):''}
       <div class="ar-tl"><div class="ar-t self">${st?`<button type="button" class="link" data-goto="${esc(st.id)}" title="查看戰法">${esc(st.name)}</button>`:'—'}</div>${['t2','t3'].map(k=>{const t=sl[k]&&tByName(sl[k]);return`<div class="ar-t${t?' '+QCLS[t.quality]+'-c':' empty'}" data-drop="t|${i}|${j}|${k}"${t?` draggable="true" data-drag="t|${esc(sl[k])}"`:''}>${t?esc(sl[k])+`<button class="ar-x" data-arx="${i}|${j}|${k}" aria-label="移除">×</button>`:'＋戰法'}</div>`}).join('')}</div></div>`}).join('')}</div>${AR.stv&&+AR.stv.split('|')[0]===i?arStatEditor(tm,+AR.stv.split('|')[1],i):''}</div>`;
-  let h=`<div class="row" style="justify-content:space-between;align-items:center;gap:8px"><div class="ar-tabs"><button type="button" data-artab="build" class="${AR.tab==='build'?'on':''}">配隊</button><button type="button" data-artab="draft" class="${AR.tab==='draft'?'on':''}">${AR.helper?'配將助手':'選卡'}${AR.stage==='draft'?`（${AR.round+1}／6）`:AR.stage==='kit'?'（錦囊）':''}</button></div><button class="sm" id="arReset" type="button">重新開始</button></div>`;
+  let h=`<div class="row" style="justify-content:space-between;align-items:center;gap:8px"><div class="ar-tabs"><button type="button" data-artab="build" class="${AR.tab==='build'?'on':''}">配隊</button><button type="button" data-artab="draft" class="${AR.tab==='draft'?'on':''}">${AR.helper?'配將助手':'選卡'}${AR.stage==='draft'?(AR.xr!=null?'（額外選卡）':`（${AR.round+1}／6）`):AR.stage==='kit'?'（錦囊）':''}</button></div><button class="sm" id="arReset" type="button">重新開始</button></div>`;
   if(AR.tab==='draft'){
     if(AR.helper&&AR.stage==='draft')h+=arHelpHtml();
     else if(AR.helper&&AR.stage==='kit')h+=arHelpKitHtml();
@@ -1879,11 +1948,12 @@ function arRender(){if(!AR)arLoad();const box=$('arBox');
   }else{
     h+=`<p class="note" style="margin:8px 0">把右側倉庫的武將或戰法拖到部隊格子裡；手機可先點選倉庫的卡，再點要放的位置。已上陣、已學習的卡拖到別的位置會直接移過去，按 × 移除。</p>
     <div class="ar-build"><div class="ar-teams2">${AR.teams.map(teamHtml).join('')}
-      <details style="margin:6px 0"><summary class="note">演武攻略速查</summary><p class="note">目標是通過州內積分賽 64 強（約 6 勝 4 敗），三隊都要有一定實力。先找每隊的主 C，再依主 C 的體系找隊友；自選武將與自選戰法留給能湊出最強隊的位置，並記住自己在「聽」哪張牌。真的湊不出三隊時，可以放棄第三隊、把資源集中在兩隊，三戰兩勝只要贏兩隊就拿分。演武沒有科技、裝備、韜略，陣營與緣分加成更珍貴。</p><ul class="note" style="margin:4px 0 0 18px">${AR_CORES.map(c=>`<li><b>${esc(c.name)}（${c.tier}）</b>：${esc(c.tip)}</li>`).join('')}</ul><p class="note">自動配隊會在試算勝率之外，替符合這些核心與理想戰法的組合加分。</p></details><div class="row" style="gap:8px;margin-top:4px;flex-wrap:wrap"><button id="arAutoB" type="button" title="三隊都排滿時，會從目前的部隊開始用對戰試算微調（只保留不變差的調整）；沒排滿則先依評分配隊再微調，並挑選陣形">自動配隊（試算勝率）</button><button id="arWrB" type="button" title="用目前三支部隊逐一對戰主流隊伍（同樣不計科技、裝備、韜略）">試算目前部隊勝率</button><button id="arClearB" type="button">清空部隊</button>${AR.wr2!=null&&AR.wr?`<span class="note">對 ${AR.wrN||21} 支主流隊伍試算（雙方都不計科技、裝備、韜略）：單場（三戰兩勝）勝率約 ${Math.round(AR.wr2*100)}%</span>`:''}<button class="pri" id="arRun" type="button"${AR.stage!=='build'?' disabled title="完成選卡與錦囊後才能模擬"':''}>${AR.res?'重新模擬州內積分賽':'模擬州內積分賽（10 場）'}</button></div></div>
-    <div class="ar-wh"><div class="row" style="justify-content:space-between;align-items:center"><div class="ar-wh-h">武將倉庫 <span class="note">${AR.g.length}／10</span></div><label class="chk"><input type="checkbox" id="arEdit"${AR.edit?' checked':''}>編輯倉庫</label></div>
+      <details style="margin:6px 0"><summary class="note">演武攻略速查</summary><p class="note">目標是通過州內積分賽 64 強（約 6 勝 4 敗），三隊都要有一定實力。先找每隊的主 C，再依主 C 的體系找隊友；自選武將與自選戰法留給能湊出最強隊的位置，並記住自己還差哪張牌。真的湊不出三隊時，可以放棄第三隊、把資源集中在兩隊，三戰兩勝只要贏兩隊就拿分。演武沒有科技、裝備、韜略，陣營與緣分加成更珍貴。</p><ul class="note" style="margin:4px 0 0 18px">${AR_CORES.map(c=>`<li><b>${esc(c.name)}（${c.tier}）</b>：${esc(c.tip)}</li>`).join('')}</ul><p class="note">自動配隊會在試算勝率之外，替符合這些核心與理想戰法的組合加分。</p></details><div class="row" style="gap:8px;margin-top:4px;flex-wrap:wrap"><button id="arAutoB" type="button" title="三隊都排滿時，會從目前的部隊開始用對戰試算微調（只保留不變差的調整）；沒排滿則先依評分配隊再微調，並挑選陣形">自動配隊（試算勝率）</button><button id="arWrB" type="button" title="用目前三支部隊逐一對戰主流隊伍（同樣不計科技、裝備、韜略）">試算目前部隊勝率</button><button id="arClearB" type="button">清空部隊</button>${AR.wr2!=null&&AR.wr?`<span class="note">對 ${AR.wrN||21} 支主流隊伍試算（雙方都不計科技、裝備、韜略）：單場（三戰兩勝）勝率約 ${Math.round(AR.wr2*100)}%</span>`:''}<button class="pri" id="arRun" type="button"${AR.stage!=='build'?' disabled title="完成選卡與錦囊後才能模擬"':''}>${AR.res?'重新模擬州內積分賽':'模擬州內積分賽（10 場）'}</button></div></div>
+    <div class="ar-wh"><div class="row" style="justify-content:space-between;align-items:center"><div class="ar-wh-h">武將倉庫 <span class="note">${AR.g.length}${AR.g.length<=10?'／10':' 名'}</span></div><label class="chk"><input type="checkbox" id="arEdit"${AR.edit?' checked':''}>編輯倉庫</label></div>
       ${AR.edit?`<div class="ar-add"><input id="arAddG" data-ac="g" autocomplete="off" placeholder="輸入武將名稱"><button type="button" id="arAddGB" class="sm">加入武將</button></div>`:''}<div class="wh-gs" data-drop="back|g">${gAll.map(gCard).join('')}</div>
-      <div class="ar-wh-h">戰法倉庫 <span class="note">${AR.t.length}／20</span></div>${AR.edit?`<div class="ar-add"><input id="arAddT" data-ac="t" autocomplete="off" placeholder="輸入戰法名稱"><button type="button" id="arAddTB" class="sm">加入戰法</button></div>`:''}${AR.kit?`<p class="note">錦囊：${esc(AR.kit)}</p>`:''}<div class="wh-ts" data-drop="back|t">${tAll.map(tCard).join('')}</div>
+      <div class="ar-wh-h">戰法倉庫 <span class="note">${AR.t.length}${AR.t.length<=20?'／20':' 個'}</span></div>${AR.edit?`<div class="ar-add"><input id="arAddT" data-ac="t" autocomplete="off" placeholder="輸入戰法名稱"><button type="button" id="arAddTB" class="sm">加入戰法</button></div>`:''}${AR.kit?`<p class="note">錦囊：${esc(AR.kit)}</p>`:''}<div class="wh-ts" data-drop="back|t">${tAll.map(tCard).join('')}</div>
       <details class="ar-sup"${AR.stage==='draft'?'':' open'}><summary>支援（從自己的武將與戰法庫額外選擇）</summary>${(()=>{const r=arSupRec();const g=r.g.slice(0,3),t=r.t.slice(0,3);return g.length||t.length?`<p class="note" style="color:var(--acc,#b8860b)">攻略建議：${g.length?'武將 '+esc(g.map(x=>x[0]+'（'+x[1]+'）').join('、')):''}${g.length&&t.length?'；':''}${t.length?'戰法 '+esc(t.map(x=>x[0]+'（'+x[1]+'）').join('、')):''}。自選盡量留給能湊出最強隊的位置。</p>`:''})()}<div class="fields" style="grid-template-columns:repeat(3,minmax(0,1fr))"><label><span>支援武將</span><input id="arSupG" data-ac="g" autocomplete="off" value="${esc(AR.sup.g?gN(AR.sup.g):'')}"></label><label><span>支援戰法一</span><input id="arSupT0" data-ac="t" autocomplete="off" value="${esc(AR.sup.t[0])}"></label><label><span>支援戰法二</span><input id="arSupT1" data-ac="t" autocomplete="off" value="${esc(AR.sup.t[1])}"></label></div></details></div></div>`;
+    if(AR.helper){const xd=AR.xdone||[];h+=`<div class="card" style="margin-top:10px"><p style="margin:0 0 6px"><b>晉級淘汰賽後的額外選卡</b>　<span class="note">遊戲中晉級淘汰賽前會再選 2 名武將與 3 個戰法，照實際選項輸入，助手會依目前進度建議。</span></p>${arProgHtml(AR.g,AR.t,{goal:AR.goal||'three',remG:0})}<div class="row" style="gap:8px;margin-top:6px"><button class="pri" type="button" data-hpx="州內">州內淘汰賽前選卡${xd.includes('州內')?'（已輸入，可再輸入）':''}</button><button type="button" data-hpx="跨州">跨州淘汰賽前選卡${xd.includes('跨州')?'（已輸入，可再輸入）':''}</button></div></div>`}
     h+=arStagesHtml();
   }
   box.innerHTML=h;
@@ -1891,7 +1961,7 @@ function arRender(){if(!AR)arLoad();const box=$('arBox');
   box.querySelectorAll('[data-artab]').forEach(b=>b.onclick=()=>{AR.tab=b.dataset.artab;arSave();arRender()});
   box.querySelectorAll('[data-arpick]').forEach(b=>b.onclick=()=>arPick(+b.dataset.arpick));
   box.querySelectorAll('input[name=kit]').forEach(r=>r.onchange=()=>{AR.kitSel=r.value;arSave();box.querySelectorAll('.ar-kit').forEach(c=>c.classList.toggle('on',c.contains(r)))});
-  box.querySelectorAll('.ar-kit select').forEach(sl=>sl.addEventListener('focus',()=>{const r=sl.closest('.ar-kit').querySelector('input');if(!r.checked){r.checked=true;r.onchange()}}));
+  box.querySelectorAll('.ar-kit select,.ar-kit input[data-ac]').forEach(sl=>sl.addEventListener('focus',()=>{const r=sl.closest('.ar-kit').querySelector('input');if(!r.checked){r.checked=true;r.onchange()}}));
   if($('kitGo'))$('kitGo').onclick=arKit;
   if(AR.helper)arHelpBind();
   if(AR.tab!=='build')return;
