@@ -225,7 +225,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .fb-who label.on{border-color:#c9a75a;background:rgba(201,167,90,.12)}
 .fb-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(max-width:520px){.fb-two{grid-template-columns:1fr}}
-.fb-two[hidden],#tmShareBox[hidden]{display:none}
+.fb-two[hidden],#tmShareBox[hidden],#btShareBox[hidden]{display:none}
 .fb-f{margin-top:12px}.fb-f>span{font-size:14px;font-weight:700}
 .fb-act{display:flex;align-items:center;gap:12px;margin-top:14px}
 .sp-list{display:flex;flex-direction:column;gap:10px;margin-top:10px}
@@ -255,7 +255,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 
 <!-- ===== 傷害試算 ===== -->
 <section class="view" id="v-battle">
-<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h2 style="margin:0">對戰試算</h2><div class="row" style="gap:6px"><button class="sm" id="btSwap" type="button">交換攻守</button><button class="sm" id="btClear" type="button">清空</button></div></div>
+<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h2 style="margin:0">對戰試算</h2><div class="row" style="gap:6px"><button class="sm" id="btSwap" type="button">交換攻守</button><button class="sm" id="btShare" type="button">分享</button><button class="sm" id="btClear" type="button">清空</button></div></div>
+<div class="ar-add" id="btShareBox" hidden style="margin:0 0 10px"><input id="btShareUrl" type="text" readonly aria-label="對戰分享連結"><button class="sm" id="btShareCopy" type="button">複製連結</button></div>
 <div class="rp" id="btRep"></div>
 <details class="adv card" id="vsBox"><summary>以攻方隊伍對戰全部主流隊伍</summary><div id="vsMeta"><p class="note">以目前攻方的武將、戰法、韜略與加點，分別擔任攻方與守方，與每支主流隊伍各打一場，列出勝負與雙方剩餘兵力。</p><button type="button" class="pri" id="vsGo">開始對戰</button></div></details>
 <details class="adv card" id="metaBox"><summary>主流隊伍互打檢查（用來判斷試算準不準）</summary><div id="metaRR"><p class="note">按下開始後，每支主流隊伍會與其他隊伍各打一場，列出試算的勝場與社群評級，兩者差距越大代表試算越不準。</p><button type="button" id="metaGo">開始互打</button></div></details>
@@ -1064,6 +1065,13 @@ function tmDecode(code){const o=JSON.parse(b64d(code));if(!o||o.v!==1||!Array.is
     if(a[5]&&typeof a[5]==='object'){const o2={};for(const [k] of PTK)o2[k]=Math.max(0,Math.min(50,Math.round(+a[5][k]||0)));sl.pt=o2}else if(['武','智','統','先'].includes(a[5]))sl.pt=a[5];
     if(Array.isArray(a[6]))sl.tl=[0,1,2].map(j=>{const x=a[6][j]||[];return{k:TL[x[0]]?x[0]:'',q:TLQ[x[1]]?x[1]:'善本'}});
     if(Array.isArray(a[7]))sl.fx=a[7].filter(n=>typeof n==='string'&&FXT[n]);return sl});return t}
+function btEncode(){return b64e(JSON.stringify({v:1,lv:BT.sides.map(S=>S.lv||50),b:BT.sides.map(S=>tmEncode({name:S.name||'',form:S.form,slots:S.slots})),tl:BT.sides.map(S=>S.slots.map(sl=>sl.lv&&Object.keys(sl.lv).length?sl.lv:0))}))}
+function btImportFromUrl(){let code=null;try{code=new URLSearchParams(location.search).get('battle')}catch(e){}if(!code)return;
+  try{const o=JSON.parse(b64d(code));if(!o||o.v!==1||!Array.isArray(o.b)||o.b.length!==2)throw 0;const lvOf=i=>{const v=Math.round(+(Array.isArray(o.lv)?o.lv[i]:o.lv));return v>=1&&v<=50?v:50};
+    const sides=o.b.map((c,i)=>{const t=tmDecode(c);t.slots.forEach((sl,j)=>{const m=((o.tl||[])[i]||[])[j];if(m&&typeof m==='object'){const r={},gg=G.find(x=>x.id===sl.g),st=gg&&tById(gg.selfTactic);for(const k of [st&&st.name,sl.t2,sl.t3])if(k&&m[k]!=null){const v=Math.round(+m[k]);if(v>=1&&v<=10)r[k]=v}if(Object.keys(r).length)sl.lv=r}});return{name:t.name||(i?'敵方':'我方'),form:t.form,lv:lvOf(i),src:'team',slots:t.slots}});
+    try{const prev=localStorage.getItem(BT_KEY);if(prev)localStorage.setItem('sgmdBattlePrev',prev)}catch(e){}
+    BT={sides};btSave();history.replaceState(null,'',location.pathname+'#battle');setTimeout(()=>{btInputs();btRender();arToast('已載入分享的對戰：'+sides[0].name+' 對 '+sides[1].name)},300)}
+  catch(e){try{history.replaceState(null,'',location.pathname+location.hash)}catch(_){}setTimeout(()=>arToast('分享連結無法讀取，可能已損壞'),300)}}
 function tmImportFromUrl(){let code=null;try{code=new URLSearchParams(location.search).get('team')}catch(e){}if(!code)return;
   try{const t=tmDecode(code);t.name+='（分享）';TEAMS.push(t);TCUR=TEAMS.length-1;tmSave();history.replaceState(null,'',location.pathname+'#team');setTimeout(()=>arToast(`已匯入分享的隊伍：${t.name}`),300)}
   catch(e){try{history.replaceState(null,'',location.pathname+location.hash)}catch(_){}setTimeout(()=>arToast('分享連結無法讀取，可能已損壞'),300)}}
@@ -1509,7 +1517,7 @@ function vsMeta(){const M=SEED.meta||[],keep=BT,mine=JSON.parse(JSON.stringify(B
   $('vsMeta').innerHTML=`<p class="note" style="margin:0 0 6px">${esc(mine.name||'攻方隊伍')}：擔任攻方 ${wa} 勝、擔任守方 ${wd} 勝（共 ${rows.length} 支主流隊伍），依兵力差由優至劣排序。</p><div class="scroll"><table class="stack vs-t"><thead><tr><th>對手</th><th>評級</th><th class="n">擔任攻方</th><th class="n">剩餘兵力（我／對手）</th><th class="n">擔任守方</th><th class="n">剩餘兵力（我／對手）</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="nw"><b>${esc(r.m.name)}</b></td><td>${esc(r.m.tier)}</td><td class="n">${res(r.a)}</td><td class="n nw">${k(r.a[0])}／${k(r.a[1])}</td><td class="n">${res(r.d)}</td><td class="n nw">${k(r.d[0])}／${k(r.d[1])}</td></tr>`).join('')}</tbody></table></div><p class="note">結果為試算估計，可對照下方「主流隊伍互打檢查」判斷準確度。</p><button type="button" id="vsGo">重新對戰</button>`;
   $('vsGo').onclick=vsGoClick}
 function vsGoClick(){$('vsGo').textContent='計算中…';setTimeout(vsMeta,20)}
-function btInit(){btLoad();btInputs();$('vsGo').onclick=vsGoClick;$('metaGo').onclick=()=>{$('metaGo').textContent='計算中…';setTimeout(metaRR,20)};
+function btInit(){btLoad();btImportFromUrl();btInputs();$('vsGo').onclick=vsGoClick;$('metaGo').onclick=()=>{$('metaGo').textContent='計算中…';setTimeout(metaRR,20)};
   $('btIn').addEventListener('change',e=>{const el=e.target.closest('[data-bs]');if(!el)return;const s=+el.dataset.bs,f=el.dataset.f,S=BT.sides[s];
     if(f==='src'){S.src=el.value;btSave();btInputs();return}
     if(f==='meta'){const tm=(SEED.meta||[])[+el.value];if(tm){S.name=tm.name;S.form=tm.form;S.slots=tm.slots.map(x=>({g:x.g,t2:x.t2,t3:x.t3,tl:(x.tl||[]).map(y=>typeof y==='string'?{k:y,q:'善本'}:{...y}),tln:x.tln||[],pt:x.pt&&typeof x.pt==='object'?{...x.pt}:(x.pt||''),fx:(x.fx||[]).slice(),lv:x.lv?{...x.lv}:undefined}));btSave();btInputs();btRender()}return}
@@ -1526,6 +1534,9 @@ function btInit(){btLoad();btInputs();$('vsGo').onclick=vsGoClick;$('metaGo').on
   $('btIn').addEventListener('drop',e=>{const c=e.target.closest('[data-bdrag]');if(!bd||!c)return;e.preventDefault();const [s2,i2]=c.dataset.bdrag.split(':').map(Number);const [s1,i1]=bd;bd=null;if(s1===s2)btMove(s1,i1,i2)});
   $('btIn').addEventListener('dragend',()=>{bd=null;document.querySelectorAll('.dragging').forEach(x=>x.classList.remove('dragging'))});
   $('btSwap').onclick=()=>{BT.sides.reverse();btSave();btInputs();btRender()};
+  $('btShare').onclick=()=>{const u=SITE_URL+'?battle='+btEncode();$('btShareUrl').value=u;$('btShareBox').hidden=false;$('btShareUrl').select();
+    const ok=()=>arToast('已複製對戰分享連結'),fail=()=>arToast('請手動複製上方連結');try{navigator.clipboard.writeText(u).then(ok,fail)}catch(e){fail()}};
+  $('btShareCopy').onclick=()=>{const u=$('btShareUrl').value;$('btShareUrl').select();try{navigator.clipboard.writeText(u).then(()=>arToast('已複製對戰分享連結'),()=>{document.execCommand('copy');arToast('已複製對戰分享連結')})}catch(e){document.execCommand('copy');arToast('已複製對戰分享連結')}};
   $('btClear').onclick=()=>{BT=btBlank();btSave();btInputs();btRender()};
   btRender()}
 /* ---------- 戰法排行 ---------- */
