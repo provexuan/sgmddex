@@ -214,7 +214,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:600px){.rp-sub{flex-direction:column;font-size:12px}.foe .rp-sub{flex-direction:column;align-items:flex-end}.rp-head{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);padding:10px}.rp-win{width:54px;height:54px;font-size:30px}.rp-name{font-size:15px}.rp-team{gap:5px}.rp-row{padding:4px 5px;font-size:12px}.rp-nm{font-size:13px}}
 .acbox{position:fixed;z-index:50;display:none;max-height:320px;overflow:auto;background:#1f2329;border:1px solid #6a5a35;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 .acbox div{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;cursor:pointer;font-size:15px}.acbox div span{color:var(--mute);font-size:12px;white-space:nowrap}.acbox div b{white-space:nowrap}.acbox{overflow-x:hidden}
-.acbox div.on{background:#3a3423}.acbox div.dim b{color:var(--mute)}
+.acbox div.on{background:#3a3423}
+.acbox div.rc{justify-content:center;border-top:1px solid var(--line)}.acbox div.rc b{font-weight:400;font-size:13px;color:var(--mute)}.acbox div.dim b{color:var(--mute)}
 .picker{grid-template-columns:minmax(0,2fr) minmax(0,1fr)!important}
 .dragh{cursor:grab;color:var(--gold);font-weight:700;user-select:none}.slot.dragging,.bt-slot.dragging{opacity:.5}.mv{min-height:30px;padding:2px 10px}
 
@@ -613,8 +614,11 @@ function picker(box,def,onChange){
 }
 /* ---------- 自動完成（武將、戰法）：Enter 選第一筆，方向鍵切換 ---------- */
 const AC={el:null,box:null,items:[],idx:0};
+const RC_KEY='sgmdRecent';function rcLoad(){try{const a=JSON.parse(localStorage.getItem(RC_KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
+function rcAdd(k,id){try{const a=rcLoad().filter(x=>!(x.k===k&&x.id===id));a.unshift({k,id});localStorage.setItem(RC_KEY,JSON.stringify(a.slice(0,8)))}catch(e){}}
+function rcItems(){const out=rcLoad().map(x=>{if(x.k==='g'){const g=G.find(y=>y.id===x.id);return g&&{v:g.name,sub:`最近查看・武將・${g.camp}・${g.arm}兵`,k:'g',id:g.id,dim:!visG(g),own:ownG(g)}}const t=tById(x.id);return t&&{v:t.name,sub:`最近查看・戰法・${t.quality}・${t.type}`,k:'t',id:t.id,dim:!visT(t),own:ownT(t)}}).filter(Boolean);if(out.length)out.push({v:'清除最近查看',sub:'',k:'rc'});return out}
 function acItems(inp,q){q=q.trim();
-  if(inp.dataset.ac==='all'){if(!q)return[];const gs=G.filter(g=>g.name.includes(q)).sort((x,y)=>(y.name.startsWith(q)-x.name.startsWith(q))||(visG(y)-visG(x))||(y.star-x.star)).slice(0,8).map(g=>({v:g.name,sub:`武將・${g.camp}・${g.arm}兵`,k:'g',id:g.id,dim:!visG(g)}));
+  if(inp.dataset.ac==='all'){if(!q)return rcItems();const gs=G.filter(g=>g.name.includes(q)).sort((x,y)=>(y.name.startsWith(q)-x.name.startsWith(q))||(visG(y)-visG(x))||(y.star-x.star)).slice(0,8).map(g=>({v:g.name,sub:`武將・${g.camp}・${g.arm}兵`,k:'g',id:g.id,dim:!visG(g)}));
     const ts=T.filter(t=>t.name.includes(q)||(t.owner||'').includes(q)).sort((x,y)=>(y.name.startsWith(q)-x.name.startsWith(q))||(visT(y)-visT(x))).slice(0,12).map(t=>({v:t.name,sub:`戰法・${t.quality}・${t.type}${t.owner?'・'+t.owner+'自帶':''}`,k:'t',id:t.id,dim:!visT(t)}));return[...gs,...ts]}
   if(inp.dataset.ac==='g'){const pk=inp._pk,f=pk?pk.filter():'';
     return G.filter(g=>(!q||g.name.includes(q))&&(!f||(f[0]==='c'?g.camp===f.slice(2):f[0]==='a'?g.arm===f.slice(2):roles(g).includes(f.slice(2)))))
@@ -628,10 +632,10 @@ function acShow(inp){AC.el=inp;AC.items=acItems(inp,inp.value);AC.idx=0;
     AC.box.addEventListener('mousedown',e=>{const it=e.target.closest('[data-i]');if(it){e.preventDefault();acPick(+it.dataset.i)}})}
   if(!AC.items.length||document.activeElement!==inp){acHide();return}
   const r=inp.getBoundingClientRect(),wd=inp.dataset.ac==='all'?Math.min(360,innerWidth-16):Math.max(r.width,220),lf=Math.max(8,Math.min(r.left,innerWidth-wd-8));Object.assign(AC.box.style,{left:lf+'px',top:(r.bottom+2)+'px',width:wd+'px',display:'block'});
-  AC.box.innerHTML=AC.items.map((x,i)=>`<div data-i="${i}" class="${i===AC.idx?'on':''}${x.dim?' dim':''}"><b>${x.own?'<i class="ac-own" title="已擁有">★</i>':''}${esc(x.v)}</b><span>${esc(x.sub)}</span></div>`).join('')}
+  AC.box.innerHTML=AC.items.map((x,i)=>`<div data-i="${i}" class="${i===AC.idx?'on':''}${x.dim?' dim':''}${x.k==='rc'?' rc':''}"><b>${x.own?'<i class="ac-own" title="已擁有">★</i>':''}${esc(x.v)}</b><span>${esc(x.sub)}</span></div>`).join('')}
 function acHide(){if(AC.box)AC.box.style.display='none';AC.el=null}
 function acPick(i){const inp=AC.el,x=AC.items[i];if(!inp||!x)return;
-  if(inp.dataset.ac==='all'){acHide();inp.value='';inp.blur();if(x.k==='t')goTactic(x.id);else goGeneral(x.id);return}
+  if(inp.dataset.ac==='all'){if(x.k==='rc'){try{localStorage.removeItem(RC_KEY)}catch(e){}acHide();return}acHide();inp.value='';inp.blur();if(x.k==='t')goTactic(x.id);else goGeneral(x.id);return}
   inp.value=x.v;acHide();
   inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}))}
 document.addEventListener('input',e=>{const t=e.target;if(t.matches&&t.matches('input[data-ac]')&&e.isTrusted)acShow(t)});
@@ -2182,9 +2186,9 @@ function renderTactics(){
     <p>${termify(t.desc)}</p>${(()=>{const ms=metaOfT(t);return ms.length?`<p class="note" style="margin:4px 0 0">主流隊伍使用：${ms.slice(0,4).map(x=>metaBtn(x)).join('、')}${ms.length>4?` 等 ${ms.length} 隊`:''}</p>`:''})()}${(t.segs||[]).length?'<div class="chips">'+t.segs.map(s=>`<span class="chip">${esc(s.kind)} ${s.min===s.max?s.min:s.min+'→'+s.max}%${s.targets>1?' ×'+s.targets+'人':''}${s.hits>1?' ×'+s.hits+'次':''}${s.cond?'（條件）':''}</span>`).join('')+'</div>':''}
     </div></div><div class="row tc-act"><button class="sm" data-use-t="${esc(t.id)}">${isMir(t)?'原武將試算':'用於試算'}</button>${isMir(t)?`<button class="sm" data-use-m="${esc(t.id)}">鏡本試算</button>`:''}<button class="sm" data-edit-t="${esc(t.id)}">編輯</button><button class="sm" data-tlink="${esc(t.id)}" title="複製這個戰法的連結">連結</button></div></article>`}).join('')||'<p class="note">沒有符合條件的戰法。</p>';
 }
-function goGeneral(id){['gQ','gCamp','gArm','gStar','gRole','gSeasonF'].forEach(k=>$(k).value='');$('gOwn').checked=false;const g=G.find(x=>x.id===id);if(g&&!visG(g)){$('gBP').checked=true;if(sn(g)>VIS.season)$('gSeason').value=sn(g);onVis()}showView('generals');renderGenerals();
+function goGeneral(id){rcAdd('g',id);['gQ','gCamp','gArm','gStar','gRole','gSeasonF'].forEach(k=>$(k).value='');$('gOwn').checked=false;const g=G.find(x=>x.id===id);if(g&&!visG(g)){$('gBP').checked=true;if(sn(g)>VIS.season)$('gSeason').value=sn(g);onVis()}showView('generals');renderGenerals();
   setTimeout(()=>{const el=$('gr-'+id);if(el){el.scrollIntoView({block:'center'});el.classList.add('hl');setTimeout(()=>el.classList.remove('hl'),1600)}},60)}
-function goTactic(id){
+function goTactic(id){rcAdd('t',id);
   ['fQ','fQual','fType','fAttr','fSrc','fSeason','fEff'].forEach(k=>$(k).value='');$('fOwn').checked=false;
   const t=tById(id);if(t&&!visT(t)){$('gBP').checked=true;if(sn(t)>VIS.season)$('gSeason').value=sn(t);onVis()}
   showView('tactics');renderTactics();
