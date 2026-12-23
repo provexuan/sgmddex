@@ -6,6 +6,10 @@
 <title>證明的三謀圖鑑</title>
 <link rel="icon" type="image/png" href="img/logo.png">
 <link rel="apple-touch-icon" href="img/logo.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1b1e23">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="三謀圖鑑">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
 <style>
@@ -2327,6 +2331,7 @@ function showView(v){if(!VIEWS.includes(v))v='battle';try{if(location.hash!=='#'
   document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));}
 function route(){const h=(location.hash||'#battle').slice(1);const v=VIEWS.includes(h)?h:'battle';
   document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));}
+if('serviceWorker' in navigator&&/\.github\.io$/.test(location.hostname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 function initUI(){ownLoad();
   try{const v=JSON.parse(localStorage.getItem('sgmdVis')||'null');if(v)VIS={...VIS,...v}}catch(e){}
   $('gSeason').innerHTML=Array.from({length:18},(_,i)=>`<option value="${i+1}"${i+1===VIS.season?' selected':''}>S1–S${i+1}</option>`).join('');$('gBP').checked=VIS.bp;
