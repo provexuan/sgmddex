@@ -2119,9 +2119,9 @@ function gcmpRender(){const gs=GCMP.map(id=>G.find(g=>g.id===id)).filter(Boolean
   const gr=[['gWu','武'],['gZhi','智'],['gTong','統'],['gXian','先']];
   $('gCmpBox').innerHTML=`<div class="card cmp-card"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><b>武將比較</b><button class="sm" type="button" id="gCmpClose">關閉</button></div>
   <div class="scroll"><table class="cmp-t"><colgroup><col class="cmp-l">${gs.map(()=>'<col>').join('')}</colgroup><thead><tr><th></th>${gs.map(g=>`<th><button type="button" class="link" data-gotog="${esc(g.id)}">${esc(g.name)}</button> <span class="note">${g.star} 星</span></th>`).join('')}</tr></thead><tbody>
-  <tr><th>陣營・兵種</th>${gs.map(g=>`<td>${esc(g.camp)}・${esc(g.arm)}兵${g.season?'・'+esc(g.season):''}</td>`).join('')}</tr>
+  <tr><th>陣營・兵種</th>${gs.map(g=>`<td><span class="nwi">${esc(g.camp)}・${esc(g.arm)}兵</span>${g.season?' <span class="nwi">'+esc(g.season)+'</span>':''}</td>`).join('')}</tr>
   ${st}<tr><th>四維合計</th>${sum.map((x,i)=>`<td${best(sum,i)}>${x}</td>`).join('')}</tr>
-  <tr><th>成長值</th>${gs.map(g=>`<td>${g.gWu==null?'—':gr.map(([k,n])=>n+' '+(+g[k]).toFixed(2)).join('、')}</td>`).join('')}</tr>
+  <tr><th>成長值</th>${gs.map(g=>`<td>${g.gWu==null?'—':gr.map(([k,n])=>'<span class="nwi">'+n+' '+(+g[k]).toFixed(2)+'</span>').join(' ')}</td>`).join('')}</tr>
   <tr><th>自帶戰法</th>${gs.map(g=>{const t=tById(g.selfTactic);return`<td>${t?`<button type="button" class="link" data-goto="${esc(t.id)}">${esc(t.name)}</button><br><span class="note">${esc(t.type)}・${esc(t.attr)}</span>`:'—'}</td>`}).join('')}</tr>
   <tr><th>定位</th>${gs.map(g=>`<td>${esc(roles(g).join('、'))||'—'}</td>`).join('')}</tr>
   <tr><th>主流隊伍</th>${gs.map(g=>{const ms=metaOfG(g.id);return`<td>${ms.length?ms.map(x=>metaBtn(x)).join('、'):'—'}</td>`}).join('')}</tr></tbody></table></div>
