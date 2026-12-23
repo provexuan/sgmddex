@@ -8,6 +8,7 @@
 <link rel="apple-touch-icon" href="img/logo.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1b1e23">
+<script>try{if(localStorage.getItem('sgmdTheme')==='light')document.documentElement.dataset.theme='light'}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="三謀圖鑑">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -234,6 +235,28 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .sp-grid a{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:8px;text-decoration:none;font-weight:700;background:linear-gradient(180deg,#e8cf8c,#c9a75a);color:#241d10;white-space:nowrap}
 .sp-grid .sp-wide{grid-column:1/-1}
 .sp-empty{display:flex;align-items:center;justify-content:center;min-height:88px;border:1px dashed var(--line);border-radius:8px;margin-top:10px}
+
+/* 淺色主題：宣紙底、墨色字；遊戲卡圖上的文字維持原樣 */
+html[data-theme=light]{--bg:#f6f1e6;--panel:#fffdf8;--ink:#2a2620;--mute:#6b6355;--line:#d9cfbc;--soft:#efe7d7;--red:#b8382c;--bronze:#8f6a17;--gold:#8f6a17;--jade:#2c7d4f;--green:#2c7d4f;--blue:#2a66a8;color-scheme:light}
+html[data-theme=light] body{background:linear-gradient(180deg,#f8f4eb,#efe8d9);background-attachment:fixed}
+html[data-theme=light] header{background:linear-gradient(180deg,#fffdf8,#f3ecdd);border-bottom-color:#d9cfbc}
+html[data-theme=light] .card{background:linear-gradient(180deg,#fffdf8,#faf5ea)}
+html[data-theme=light] .donate,html[data-theme=light] input,html[data-theme=light] select,html[data-theme=light] textarea{box-shadow:none}
+html[data-theme=light] input,html[data-theme=light] select,html[data-theme=light] textarea{background:#fffdf8}
+html[data-theme=light] .acbox{background:#fffdf8;border-color:#d9cfbc;box-shadow:0 8px 24px rgba(60,45,20,.18)}
+html[data-theme=light] .tip{background:#fffdf8;border-color:#d9cfbc}
+html[data-theme=light] .cmp-bar{box-shadow:0 4px 16px rgba(60,45,20,.2)}
+html[data-theme=light] .rp-card,html[data-theme=light] .rp-res{background:#fffdf8;border-color:#d9cfbc}
+html[data-theme=light] .rp-bar,html[data-theme=light] .rp-hp{background:#e4dccb}
+html[data-theme=light] .rp-win{background:radial-gradient(#fff6dc,#eadfc4)}
+html[data-theme=light] .rp-win.w{color:#9a6f12}html[data-theme=light] .rp-win.l{color:#6b6355}
+html[data-theme=light] .rp-tn{color:#8f6a17}
+html[data-theme=light] .ally .rp-name{color:#2c7d4f}html[data-theme=light] .foe .rp-name{color:#b8382c}
+html[data-theme=light] .qo-t{color:#b0610f}html[data-theme=light] .qp-t{color:#7a43b0}html[data-theme=light] .qb-t{color:#2a66a8}
+html[data-theme=light] .qo-c{color:#9a5a12}html[data-theme=light] .qp-c{color:#6c3e9e}html[data-theme=light] .qb-c{color:#2a5e96}
+html[data-theme=light] .ar-por span,html[data-theme=light] .wh-g b{color:#fff}
+html[data-theme=light] .ar-t.self{background:rgba(0,0,0,.04)}
+html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=(c.closest('table').rows[0].cells[i]?.textContent||'').replace(/\s*[▲▼]$/,'')}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -250,7 +273,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <main>
 <div class="row" style="margin-bottom:6px;align-items:center">
 <label style="width:auto"><span>賽季範圍（未校正者為陸服賽季）</span><select id="gSeason" style="width:auto"></select></label>
-<label class="chk"><input type="checkbox" id="gBP">顯示藍色、紫色戰法與武將</label></div>
+<label class="chk"><input type="checkbox" id="gBP">顯示藍色、紫色戰法與武將</label><label class="chk"><input type="checkbox" id="thLight">淺色主題</label></div>
 <p class="note" id="status">資料載入中…</p>
 
 <!-- ===== 傷害試算 ===== -->
@@ -2354,7 +2377,8 @@ function showView(v){if(!VIEWS.includes(v))v='battle';try{if(location.hash!=='#'
 function route(){const h=(location.hash||'#battle').slice(1);const v=VIEWS.includes(h)?h:'battle';
   document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));}
 if('serviceWorker' in navigator&&/\.github\.io$/.test(location.hostname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-function initUI(){ownLoad();
+function initUI(){ownLoad();{const tm=document.querySelector('meta[name=theme-color]'),ap=on=>{document.documentElement.dataset.theme=on?'light':'';if(tm)tm.content=on?'#f6f1e6':'#1b1e23'};$('thLight').checked=document.documentElement.dataset.theme==='light';ap($('thLight').checked);
+  $('thLight').onchange=e=>{ap(e.target.checked);try{localStorage.setItem('sgmdTheme',e.target.checked?'light':'dark')}catch(_){}}}
   try{const v=JSON.parse(localStorage.getItem('sgmdVis')||'null');if(v)VIS={...VIS,...v}}catch(e){}
   $('gSeason').innerHTML=Array.from({length:18},(_,i)=>`<option value="${i+1}"${i+1===VIS.season?' selected':''}>S1–S${i+1}</option>`).join('');$('gBP').checked=VIS.bp;
   const sOpts=Array.from({length:18},(_,i)=>`<option>S${i+1}</option>`).join('');$('fSeason').innerHTML+=sOpts;$('gSeasonF').innerHTML+=sOpts;
