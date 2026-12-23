@@ -1517,7 +1517,7 @@ function btHistSvg(H){if(!H||H.length<2)return'';const W=600,Hh=170,pl=58,pr=14,
   const yt=[0,0.5,1].map(f=>Math.round(mx*f/1000)*1000);
   return`<div class="bt-hist"><div class="bt-hl"><b>雙方兵力逐回合變化</b><span class="bt-lg"><i style="background:var(--blue)"></i>我方</span><span><i style="background:var(--red)"></i>敵方</span></div>
   <svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="雙方兵力逐回合變化：${H.map((h,i)=>`第 ${i} 回合 我方 ${fmtN(h[0])} 敵方 ${fmtN(h[1])}`).join('，')}">
-  ${yt.map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#3a3f47" stroke-width="1"/><text x="${pl-4}" y="${(Y(v)+4).toFixed(1)}" text-anchor="end" font-size="12" fill="#a19a8b">${v>=10000?(v/10000)+'萬':fmtN(v)}</text>`).join('')}
+  ${yt.map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#3a3f47" stroke-width="1"/>${v?`<text x="${pl-10}" y="${(Y(v)+4).toFixed(1)}" text-anchor="end" font-size="12" fill="#a19a8b">${v>=10000?(v/10000)+'萬':fmtN(v)}</text>`:''}`).join('')}
   ${Array.from({length:n+1},(_,i)=>`<text x="${X(i).toFixed(1)}" y="${Hh-6}" text-anchor="middle" font-size="12" fill="#a19a8b">${i}</text>`).join('')}
   <polyline points="${line(0)}" fill="none" stroke="var(--blue)" stroke-width="2.5"/><polyline points="${line(1)}" fill="none" stroke="var(--red)" stroke-width="2.5"/>
   ${H.map((h,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(h[0]).toFixed(1)}" r="3.5" fill="var(--blue)"/><circle cx="${X(i).toFixed(1)}" cy="${Y(h[1]).toFixed(1)}" r="3.5" fill="var(--red)"/>`).join('')}</svg>
