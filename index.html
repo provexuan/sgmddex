@@ -2361,7 +2361,9 @@ function initUI(){ownLoad();
     const r=await bkImport(o);refreshAll();$('imMsg').textContent='匯入完成：自訂資料'+(r.done.length?'、'+r.done.join('、'):'')+(r.reload?'，頁面即將重新整理。':'。');
     if(r.reload)setTimeout(()=>location.reload(),1200)};
   $('imFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>5e6){$('imMsg').textContent='檔案過大，請確認是本工具的備份檔。';return}$('imT').value=await f.text();$('imMsg').textContent='已讀取 '+f.name+'，確認選項後按「匯入」。';e.target.value=''};
-  $('exDl').onclick=()=>{renderExport();try{const b=new Blob([$('exT').value],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sgmd-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);$('exMsg').textContent='已下載。'}catch(e){$('exMsg').textContent='此環境無法下載，請改用複製。'}};
+  $('exDl').onclick=async()=>{renderExport();const fn='sgmd-backup-'+new Date().toISOString().slice(0,10)+'.json';
+    const c=window.claude;if(c&&c.use){let dl=null;try{dl=await c.use('downloads')}catch(e){}if(dl){try{await dl.save({filename:fn,data:$('exT').value});$('exMsg').textContent='已下載。'}catch(e){$('exMsg').textContent='未完成下載，可改用複製。'}return}}
+    try{const b=new Blob([$('exT').value],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);$('exMsg').textContent='已下載。'}catch(e){$('exMsg').textContent='此環境無法下載，請改用複製。'}};
   $('clr').onclick=()=>{$('clrOk').hidden=false};
   $('clrOk').onclick=async()=>{for(const k of['tactics','generals'])for(const id of Object.keys(OV[k]))await save(k,id,null);K={...DEFK};await saveK();$('clrOk').hidden=true;refreshAll()};
   window.addEventListener('hashchange',route);window.addEventListener('popstate',route);
