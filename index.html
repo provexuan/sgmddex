@@ -221,7 +221,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .fb-who label.on{border-color:#c9a75a;background:rgba(201,167,90,.12)}
 .fb-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(max-width:520px){.fb-two{grid-template-columns:1fr}}
-.fb-two[hidden]{display:none}
+.fb-two[hidden],#tmShareBox[hidden]{display:none}
 .fb-f{margin-top:12px}.fb-f>span{font-size:14px;font-weight:700}
 .fb-act{display:flex;align-items:center;gap:12px;margin-top:14px}
 .sp-list{display:flex;flex-direction:column;gap:10px;margin-top:10px}
@@ -335,9 +335,10 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <label>隊伍<select id="tmSel"></select></label>
 <label>名稱<input id="tmName" type="text"></label>
 <label>陣形<select id="tmForm"></select></label>
-<div class="row" style="align-items:end;gap:6px"><button class="sm" id="tmNew" type="button">新增</button><button class="sm" id="tmCopy" type="button">複製</button><button class="sm" id="tmDel" type="button">刪除</button></div>
+<div class="row" style="align-items:end;gap:6px"><button class="sm" id="tmNew" type="button">新增</button><button class="sm" id="tmCopy" type="button">複製</button><button class="sm" id="tmDel" type="button">刪除</button><button class="sm" id="tmShare" type="button">分享</button></div>
 </div>
-<p class="note" id="tmFormNote" style="margin:6px 0 0"></p><p class="note" style="margin:6px 0 0">拖曳卡片或按 ◀ ▶ 調整位置，陣形會依順序套用前後排。每位武將以 50 級、自動裝備馬匹與 10 級戰法估算，加點可選推薦、全加單一屬性或自訂分配；係數不含屬性與守方，作為隊伍強度的初步比較。</p>
+<div class="ar-add" id="tmShareBox" hidden style="margin:8px 0 0"><input id="tmShareUrl" type="text" readonly aria-label="隊伍分享連結"><button class="sm" id="tmShareCopy" type="button">複製連結</button></div>
+<p class="note" id="tmFormNote" style="margin:6px 0 0"></p><p class="note" style="margin:6px 0 0">拖曳卡片或按 ◀ ▶ 調整位置，陣形會依順序套用前後排。按「分享」可產生隊伍連結，別人開啟後會自動匯入成新隊伍。每位武將以 50 級、自動裝備馬匹與 10 級戰法估算，加點可選推薦、全加單一屬性或自訂分配；係數不含屬性與守方，作為隊伍強度的初步比較。</p>
 </div>
 <div class="grid3" id="tmSlots"></div>
 <div class="card" id="tmSum"></div>
@@ -925,7 +926,7 @@ function tlOptions(g,all,v,j,tls){const pool=poolOf(g),ok=t=>GOLD[t.n]?(g&&g.nam
   return'<option value="">（未選擇）</option>'+['C','G','B','M','S'].map(p=>{const xs=Object.values(TL).filter(t=>t.pool===p&&(ok(t)||t.n===v)&&(!GOLD[t.n]||(g&&g.name===GOLD[t.n]&&(!gOther||t.n===v))));return xs.length?`<optgroup label="${{C:'共通防禦',G:'通用',B:'兵刃型',M:'謀略型',S:'專屬、金書或待確認'}[p]}">${xs.map(t=>`<option value="${esc(t.n)}"${t.n===v?' selected':''}>《${esc(t.n)}》</option>`).join('')}</optgroup>`:''}).join('')}
 const poolOf=g=>g?((atLv(g,'wu',50)??0)>=(atLv(g,'zhi',50)??0)?'B':'M'):'';
 function tmRenderSlots(){
-  const tm=TEAMS[TCUR];$('tmSel').innerHTML=TEAMS.map((t,i)=>`<option value="${i}"${i===TCUR?' selected':''}>${esc(t.name)}</option>`).join('');
+  const tm=TEAMS[TCUR];if($('tmShareBox'))$('tmShareBox').hidden=true;$('tmSel').innerHTML=TEAMS.map((t,i)=>`<option value="${i}"${i===TCUR?' selected':''}>${esc(t.name)}</option>`).join('');
   $('tmName').value=tm.name;setTimeout(()=>{$('tmFormNote').textContent=formDesc(tm.form)});$('tmForm').innerHTML=Object.entries(FORMS).map(([k,v])=>`<option value="${esc(k)}"${fkOf(tm.form)===k?' selected':''}>${esc(v[0])}</option>`).join('');
   const eqOpt=v=>[['auto','自動'],['武統','武統'],['武先','武先'],['智統','智統'],['智先','智先'],['','無']].map(([k,n])=>`<option value="${k}"${v===k?' selected':''}>${n}</option>`).join('');
   $('tmSlots').innerHTML=tm.slots.map((sl,i)=>`<div class="card slot" draggable="true" data-drag="${i}"><div class="row" style="justify-content:space-between;align-items:center"><span class="dragh" title="拖曳調整位置">⠿ ${rowsOf(tm.form)?(rowsOf(tm.form)[i]==='F'?'前排':'後排'):'未選陣形'}</span><span class="row" style="gap:4px"><button class="sm mv" type="button" data-mv="${i}:-1" aria-label="往左移"${i===0?' disabled':''}>◀</button><button class="sm mv" type="button" data-mv="${i}:1" aria-label="往右移"${i===2?' disabled':''}>▶</button></span></div><div class="picker" id="tpk-${i}"></div><p class="note" id="tself-${i}" style="margin:0"></p>
@@ -1030,7 +1031,25 @@ function tmCalc(){
   <h3>減傷來源</h3>${reds.length?'<ul style="margin:0;padding-left:1.2em">'+reds.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':'<p class="note">沒有辨識到減傷效果。</p>'}
   <p class="note">係數為 10 級戰法的「傷害係數 × 目標數 × 次數 × 發動率」；有效係數再乘上（1＋造成傷害＋兵刃或謀略增傷＋普攻、追擊增傷）。韜略以善本數值計，手抄約 ×0.84、殘章約 ×0.67；奇偶數回合、第 N 回合起等時間條件依 8 回合平均計入；隊友的全隊增益（如虎踞江東的主動發動率）、列傳加成與事件觸發的互相連動都已計入。可疊加者以疊滿計。</p>`;
 }
-function tmInit(){tmLoad();
+/* 隊伍分享：把隊伍（武將、戰法、裝備馬匹、加點、韜略、特效）編成網址，開啟網址即可匯入成新隊伍 */
+const SITE_URL='https://provexuan.github.io/sgmddex/';
+const b64e=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const b64d=s=>decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))));
+function tmEncode(tm){return b64e(JSON.stringify({v:1,n:tm.name,f:tm.form,s:tm.slots.map(sl=>[sl.g||'',sl.t2||'',sl.t3||'',sl.eq||'auto',sl.hs||'auto',sl.pt||'',(sl.tl||[]).map(x=>[x.k||'',x.q||'善本']),(sl.fx||[]).filter(Boolean)])}))}
+function tmDecode(code){const o=JSON.parse(b64d(code));if(!o||o.v!==1||!Array.isArray(o.s))throw new Error('bad');
+  const t=newTeam(String(o.n||'分享的隊伍').slice(0,40));if(o.f&&FORMS[fkOf(o.f)])t.form=o.f;
+  t.slots=[0,1,2].map(i=>{const a=o.s[i]||[],sl=blankSlot(i),g=G.find(x=>x.id===a[0]);if(g)sl.g=g.id;for(const [j,k] of [[1,'t2'],[2,'t3']])if(a[j]&&tByName(a[j]))sl[k]=String(a[j]);
+    if(['auto','武統','武先','智統','智先',''].includes(a[3]))sl.eq=a[3];if(['auto','武統','武先','智統','智先',''].includes(a[4]))sl.hs=a[4];
+    if(a[5]&&typeof a[5]==='object'){const o2={};for(const [k] of PTK)o2[k]=Math.max(0,Math.min(50,Math.round(+a[5][k]||0)));sl.pt=o2}else if(['武','智','統','先'].includes(a[5]))sl.pt=a[5];
+    if(Array.isArray(a[6]))sl.tl=[0,1,2].map(j=>{const x=a[6][j]||[];return{k:TL[x[0]]?x[0]:'',q:TLQ[x[1]]?x[1]:'善本'}});
+    if(Array.isArray(a[7]))sl.fx=a[7].filter(n=>typeof n==='string'&&FXT[n]);return sl});return t}
+function tmImportFromUrl(){let code=null;try{code=new URLSearchParams(location.search).get('team')}catch(e){}if(!code)return;
+  try{const t=tmDecode(code);t.name+='（分享）';TEAMS.push(t);TCUR=TEAMS.length-1;tmSave();history.replaceState(null,'',location.pathname+'#team');setTimeout(()=>arToast(`已匯入分享的隊伍：${t.name}`),300)}
+  catch(e){try{history.replaceState(null,'',location.pathname+location.hash)}catch(_){}setTimeout(()=>arToast('分享連結無法讀取，可能已損壞'),300)}}
+function tmInit(){tmLoad();tmImportFromUrl();
+  $('tmShare').onclick=()=>{const u=SITE_URL+'?team='+tmEncode(TEAMS[TCUR]);$('tmShareUrl').value=u;$('tmShareBox').hidden=false;$('tmShareUrl').select();
+    const ok=()=>arToast('已複製分享連結'),fail=()=>arToast('請手動複製上方連結');try{navigator.clipboard.writeText(u).then(ok,fail)}catch(e){fail()}};
+  $('tmShareCopy').onclick=()=>{const u=$('tmShareUrl').value;$('tmShareUrl').select();try{navigator.clipboard.writeText(u).then(()=>arToast('已複製分享連結'),()=>{document.execCommand('copy');arToast('已複製分享連結')})}catch(e){document.execCommand('copy');arToast('已複製分享連結')}};
   $('tmSel').addEventListener('input',()=>{TCUR=+$('tmSel').value;tmRenderSlots()});
   $('tmName').addEventListener('change',()=>{TEAMS[TCUR].name=$('tmName').value.trim()||'未命名';tmSave();tmRenderSlots()});
   $('tmForm').addEventListener('input',()=>{TEAMS[TCUR].form=$('tmForm').value;tmSave();tmRenderSlots()});
