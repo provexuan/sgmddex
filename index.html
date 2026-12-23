@@ -918,7 +918,7 @@ const tlItems=sl=>[...(sl.tl||[]).map(x=>x&&{t:TL[x.k],q:x.q}),...(sl.fx||[]).fi
 let TEAMS=[],TCUR=0,TPK=[];
 const blankSlot=i=>({g:'',t2:'',t3:'',tl:[{k:'',q:'善本'},{k:'',q:'善本'},{k:'',q:'善本'}],eq:'auto',hs:'auto',all:false,fx:[]});
 const newTeam=n=>({id:'tm'+Date.now().toString(36),name:n||'新隊伍',form:DEF_FORM,slots:[0,1,2].map(blankSlot)});
-function tmNorm(){for(const t of TEAMS)t.slots.forEach((s,i)=>{s.tl=(s.tl||[]).map(x=>typeof x==='string'?{k:x,q:'善本'}:x);while(s.tl.length<3)s.tl.push({k:'',q:'善本'});if(!s.row)s.row=i===0?'front':'back'})}
+function tmNorm(){for(const t of TEAMS)if(t.name)t.name=t.name.replace('郝汉弓','郝漢弓');for(const t of TEAMS)t.slots.forEach((s,i)=>{s.tl=(s.tl||[]).map(x=>typeof x==='string'?{k:x,q:'善本'}:x);while(s.tl.length<3)s.tl.push({k:'',q:'善本'});if(!s.row)s.row=i===0?'front':'back'})}
 function tmLoad(){try{TEAMS=JSON.parse(localStorage.getItem('sgmdTeams')||'[]')}catch(e){TEAMS=[]}if(!TEAMS.length)TEAMS=[newTeam('隊伍一')];tmNorm()}
 async function tmSave(){try{localStorage.setItem('sgmdTeams',JSON.stringify(TEAMS))}catch(e){}
   if(db&&uid){try{await db.doc('data/users/'+uid+'/store').collection('teams').doc('all').set({id:'all',rec:JSON.stringify(TEAMS)})}catch(e){}}}
@@ -1112,7 +1112,7 @@ function tmInit(){tmLoad();tmImportFromUrl();
 const BT_KEY='sgmdBattle';
 let BT=null,BPK=[[],[]];
 const btBlank=()=>({sides:[0,1].map(s=>({name:s?'敵方':'我方',form:DEF_FORM,lv:50,slots:[0,1,2].map(()=>({g:'',t2:'',t3:''}))}))});
-function btLoad(){try{BT=JSON.parse(localStorage.getItem(BT_KEY)||'null')}catch(e){BT=null}if(!BT||!BT.sides)BT=btBlank()}
+function btLoad(){try{BT=JSON.parse(localStorage.getItem(BT_KEY)||'null')}catch(e){BT=null}if(!BT||!BT.sides)BT=btBlank();for(const S of BT.sides)if(S&&S.name)S.name=S.name.replace('郝汉弓','郝漢弓')}
 function btSave(){try{localStorage.setItem(BT_KEY,JSON.stringify(BT))}catch(e){}}
 const fmtN=v=>Math.round(v).toLocaleString('en-US');
 /* 從同隊戰法描述找出「受到傷害降低」來源：範圍、數值、持續比例 */
