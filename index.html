@@ -353,7 +353,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <label>類型<select id="rkT2"><option value="">全部</option><option>主動</option><option>追擊</option><option>指揮</option><option>被動</option></select></label>
 <label>效果<select id="rkF"><option value="">全部</option><option value="dmg">有傷害</option><option value="兵刃">兵刃傷害</option><option value="謀略">謀略傷害</option><option value="文武">文武傷害</option><option value="hl">有治療</option><option value="rd">有減傷</option></select></label>
 <label>品質<select id="rkQu"><option value="">全部</option><option>橙</option><option>紫</option><option>藍</option></select></label>
-<label>來源<select id="rkSrc"><option value="">全部</option><option value="inherit">傳承戰法</option><option value="self">武將自帶（含鏡本）</option><option value="yanyi">衍義戰法</option><option value="other">其他</option></select></label>
+<label>來源<select id="rkSrc"><option value="">全部</option><option value="inherit">傳承戰法</option><option value="self">武將自帶</option><option value="yanyi">衍義戰法</option><option value="other">其他</option></select></label>
 <label>排序依據<select id="rkS"><option value="dmg">傷害係數</option><option value="hl">治療係數</option><option value="rd">減傷係數</option></select></label>
 <label class="chk" style="align-self:end"><input type="checkbox" id="rkImg">顯示圖片</label>
 <p class="note" id="rkCount" style="align-self:end;margin:0"></p>
@@ -371,7 +371,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <label>品質<select id="fQual"><option value="">全部</option><option>橙</option><option>紫</option><option>藍</option></select></label>
 <label>類型<select id="fType"><option value="">全部</option><option>主動</option><option>被動</option><option>指揮</option><option>追擊</option></select></label>
 <label>屬性<select id="fAttr"><option value="">全部</option><option>兵刃</option><option>謀略</option><option>文武</option><option>輔助</option><option>防禦</option><option>治療</option></select></label>
-<label>來源<select id="fSrc"><option value="">全部</option><option value="inherit">傳承戰法</option><option value="self">武將自帶（含鏡本）</option><option value="yanyi">衍義戰法</option><option value="other">其他</option></select></label>
+<label>來源<select id="fSrc"><option value="">全部</option><option value="inherit">傳承戰法</option><option value="self">武將自帶</option><option value="mirror">演武有鏡本</option><option value="yanyi">衍義戰法</option><option value="other">其他</option></select></label>
 <label>賽季<select id="fSeason"><option value="">全部</option></select></label>
 </div>
 <label class="chk" style="margin-bottom:10px"><input type="checkbox" id="fImg">顯示圖片</label>
@@ -571,7 +571,7 @@ function acItems(inp,q){q=q.trim();
      .map(g=>({v:g.name,sub:`${g.camp}・${g.arm}兵${g.season?'・'+g.season:''}`,dim:!visG(g)}))}
   return T.filter(t=>!q||t.name.includes(q)||(t.owner||'').includes(q))
     .sort((x,y)=>(y.name.startsWith(q)-x.name.startsWith(q))||((x.source==='self')-(y.source==='self'))||(visT(y)-visT(x))||x.name.length-y.name.length).slice(0,40)
-    .map(t=>({v:t.name,sub:`${t.quality}・${t.type}・${t.attr}${t.source==='self'&&t.owner?'・'+t.owner+'自帶，鏡本':''}${t.season?'・'+t.season:''}`,dim:!visT(t)}))}
+    .map(t=>({v:t.name,sub:`${t.quality}・${t.type}・${t.attr}${t.source==='self'&&t.owner?'・'+t.owner+'自帶'+(isMir(t)?'，演武有鏡本':''):''}${t.season?'・'+t.season:''}`,dim:!visT(t)}))}
 function acShow(inp){AC.el=inp;AC.items=acItems(inp,inp.value);AC.idx=0;
   if(!AC.box){AC.box=document.createElement('div');AC.box.className='acbox';document.body.appendChild(AC.box);
     AC.box.addEventListener('mousedown',e=>{const it=e.target.closest('[data-i]');if(it){e.preventDefault();acPick(+it.dataset.i)}})}
@@ -2004,16 +2004,18 @@ function arRender(){if(!AR)arLoad();const box=$('arBox');
 function arToast(msg){let t=$('arToast');if(!t){t=document.createElement('div');t.id='arToast';t.className='ar-toast';document.body.appendChild(t)}t.textContent=msg;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),1800)}
 /* ---------- 戰法圖鑑 ---------- */
 const srcOf=t=>['inherit','self','yanyi'].includes(t.source)?t.source:'other';
+/* 有鏡本的自帶戰法：依演武鏡本池（SEED.armir）的武將，只有這些武將的自帶戰法會出現鏡本 */
+const isMir=t=>t&&t.source==='self'&&(SEED.armir||[]).some(n=>{const g=G.find(x=>x.name===n);return g&&g.selfTactic===t.id});
 function renderTactics(){
   const q=$('fQ').value.trim(),qu=$('fQual').value,ty=$('fType').value,at=$('fAttr').value,sr=$('fSrc').value,se=$('fSeason').value,showImg=$('fImg').checked;
-  const xs=T.filter(t=>visT(t)&&(!q||(t.name+(t.owner||'')+t.desc).includes(q))&&(!qu||t.quality===qu)&&(!ty||t.type===ty)&&(!at||t.attr===at)&&(!sr||srcOf(t)===sr)&&(!se||t.season===se));
+  const xs=T.filter(t=>visT(t)&&(!q||(t.name+(t.owner||'')+t.desc).includes(q))&&(!qu||t.quality===qu)&&(!ty||t.type===ty)&&(!at||t.attr===at)&&(!sr||(sr==='mirror'?isMir(t):srcOf(t)===sr))&&(!se||t.season===se));
   $('tCount').textContent=`共 ${xs.length} 筆`;
   $('tList').innerHTML=xs.map(t=>{const p=t.probMin==null?'未載明':(t.probMin===t.probMax?t.probMin+'%':t.probMin+'%→'+t.probMax+'%');
     const im=showImg&&img(t.id);const og=t.owner&&G.find(g=>g.name===t.owner);
     return`<article class="card tc" id="tc-${esc(t.id)}"><div class="${im?'tcw':''}">${im?`<img class="thumb" alt="" loading="lazy" src="${esc(im)}">`:''}<div><h3>${esc(t.name)} ${t.quality?`<span class="chip q${esc(t.quality)}">${esc(t.quality)}</span>`:''}</h3>
-    <div class="chips"><span class="chip">${esc(t.type)}</span><span class="chip">${esc(t.attr)}</span><span class="chip">發動率 ${esc(p)}</span>${t.owner?(og?`<button class="chip link" data-gotog="${esc(og.id)}">${esc(t.owner)} 自帶</button>`:'<span class="chip">'+esc(t.owner)+' 自帶</span>'):''}${t.source==='self'?'<span class="chip mir" title="武將自帶戰法的複本，可裝在其他武將身上，不能裝回原武將">可作鏡本</span>':''}${srcOf(t)==='other'?'<span class="chip">其他來源</span>':''}${t.yan?`<span class="chip" title="原戰法：${esc(t.yan.base)}">衍義・${esc(t.yan.route)}</span>`:''}${t.season?'<span class="chip">'+esc(t.season)+'</span>':''}${t.note?'<span class="chip">'+esc(t.note)+'</span>':''}</div>
+    <div class="chips"><span class="chip">${esc(t.type)}</span><span class="chip">${esc(t.attr)}</span><span class="chip">發動率 ${esc(p)}</span>${t.owner?(og?`<button class="chip link" data-gotog="${esc(og.id)}">${esc(t.owner)} 自帶</button>`:'<span class="chip">'+esc(t.owner)+' 自帶</span>'):''}${isMir(t)?'<span class="chip mir" title="演武中會出現這個戰法的鏡本，可裝在其他武將身上，不能裝回原武將">演武有鏡本</span>':''}${srcOf(t)==='other'?'<span class="chip">其他來源</span>':''}${t.yan?`<span class="chip" title="原戰法：${esc(t.yan.base)}">衍義・${esc(t.yan.route)}</span>`:''}${t.season?'<span class="chip">'+esc(t.season)+'</span>':''}${t.note?'<span class="chip">'+esc(t.note)+'</span>':''}</div>
     <p>${termify(t.desc)}</p>${(t.segs||[]).length?'<div class="chips">'+t.segs.map(s=>`<span class="chip">${esc(s.kind)} ${s.min===s.max?s.min:s.min+'→'+s.max}%${s.targets>1?' ×'+s.targets+'人':''}${s.hits>1?' ×'+s.hits+'次':''}${s.cond?'（條件）':''}</span>`).join('')+'</div>':''}
-    <div class="row" style="margin-top:10px"><button class="sm" data-use-t="${esc(t.id)}">${t.source==='self'?'以原武將試算':'用於試算'}</button>${t.source==='self'?`<button class="sm" data-use-m="${esc(t.id)}">以鏡本試算</button>`:''}<button class="sm" data-edit-t="${esc(t.id)}">編輯</button></div></div></div></article>`}).join('')||'<p class="note">沒有符合條件的戰法。</p>';
+    <div class="row" style="margin-top:10px"><button class="sm" data-use-t="${esc(t.id)}">${t.source==='self'?'以原武將試算':'用於試算'}</button>${isMir(t)?`<button class="sm" data-use-m="${esc(t.id)}">以鏡本試算</button>`:''}<button class="sm" data-edit-t="${esc(t.id)}">編輯</button></div></div></div></article>`}).join('')||'<p class="note">沒有符合條件的戰法。</p>';
 }
 function goTactic(id){
   ['fQ','fQual','fType','fAttr','fSrc','fSeason'].forEach(k=>$(k).value='');
