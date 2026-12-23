@@ -257,6 +257,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <section class="view" id="v-battle">
 <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h2 style="margin:0">對戰試算</h2><div class="row" style="gap:6px"><button class="sm" id="btSwap" type="button">交換攻守</button><button class="sm" id="btClear" type="button">清空</button></div></div>
 <div class="rp" id="btRep"></div>
+<details class="adv card" id="vsBox"><summary>以攻方隊伍對戰全部主流隊伍</summary><div id="vsMeta"><p class="note">以目前攻方的武將、戰法、韜略與加點，分別擔任攻方與守方，與每支主流隊伍各打一場，列出勝負與雙方剩餘兵力。</p><button type="button" class="pri" id="vsGo">開始對戰</button></div></details>
 <details class="adv card" id="metaBox"><summary>主流隊伍互打檢查（用來判斷試算準不準）</summary><div id="metaRR"><p class="note">按下開始後，每支主流隊伍會與其他隊伍各打一場，列出試算的勝場與社群評級，兩者差距越大代表試算越不準。</p><button type="button" id="metaGo">開始互打</button></div></details>
 <details class="adv card" open><summary>設定雙方武將與戰法</summary><div class="bt-ins" id="btIn"></div>
 <p class="note">每位武將以所選等級、自動裝備馬匹、10 級戰法計算，加點與韜略可在各武將的「調整韜略與加點」中修改（預設為推薦加點）；陣營與兵種加成依隊伍自動判斷。可從「隊伍」頁建立的隊伍帶入。</p></details>
@@ -1498,7 +1499,17 @@ function metaRR(){const M=SEED.meta||[];const n=M.length,W=M.map(()=>0);const ke
   const rows=M.map((m,i)=>({m,w:W[i]})).sort((a,b)=>b.w-a.w);
   $('metaRR').innerHTML=`<div class="scroll"><table><thead><tr><th>試算排名</th><th>隊伍</th><th>社群評級</th><th>武將</th><th class="n">勝場（共 ${n-1} 場）</th></tr></thead><tbody>${rows.map((r,k)=>`<tr><td>${k+1}</td><td>${esc(r.m.name)}</td><td>${esc(r.m.tier)}</td><td>${esc(r.m.slots.map(x=>(G.find(g=>g.id===x.g)||{}).name).join('、'))}</td><td class="n">${r.w}</td></tr>`).join('')}</tbody></table></div><p class="note">主流隊伍與評級整理自社群「三國謀定天下 貂蟬攻略合集」S6 表格。評級高卻試算排名低的隊伍，代表有機制尚未模擬到。</p><button type="button" id="metaGo">重新互打</button>`;
   $('metaGo').onclick=()=>{$('metaGo').textContent='計算中…';setTimeout(metaRR,20)}}
-function btInit(){btLoad();btInputs();$('metaGo').onclick=()=>{$('metaGo').textContent='計算中…';setTimeout(metaRR,20)};
+function vsMeta(){const M=SEED.meta||[],keep=BT,mine=JSON.parse(JSON.stringify(BT.sides[0]));
+  if(!mine.slots.some(sl=>sl.g)){$('vsMeta').innerHTML='<p class="note">請先在攻方設定至少一名武將。</p><button type="button" class="pri" id="vsGo">開始對戰</button>';$('vsGo').onclick=vsGoClick;return}
+  const lv=mine.lv||50,fight=(a,b)=>{BT={sides:[a,b]};const{R}=btSim();return[0,1].map(s=>R[s].filter(Boolean).reduce((x,r)=>x+r.left,0))};
+  const rows=[];try{for(const m of M){if(mine.src==='meta'&&m.name===mine.name)continue;const op={name:m.name,form:m.form,lv,slots:m.slots};const a=fight(mine,op),d=fight(op,mine);rows.push({m,a:[a[0],a[1]],d:[d[1],d[0]]})}}finally{BT=keep}
+  const res=x=>x[0]>x[1]?'<span class="mc-ok">勝</span>':x[0]<x[1]?'<span class="txt-red">敗</span>':'平',k=x=>Math.round(x).toLocaleString('zh-TW');
+  const wa=rows.filter(r=>r.a[0]>r.a[1]).length,wd=rows.filter(r=>r.d[0]>r.d[1]).length;
+  rows.sort((x,y)=>(y.a[0]-y.a[1]+y.d[0]-y.d[1])-(x.a[0]-x.a[1]+x.d[0]-x.d[1]));
+  $('vsMeta').innerHTML=`<p class="note" style="margin:0 0 6px">${esc(mine.name||'攻方隊伍')}：擔任攻方 ${wa} 勝、擔任守方 ${wd} 勝（共 ${rows.length} 支主流隊伍），依兵力差由優至劣排序。</p><div class="scroll"><table class="stack vs-t"><thead><tr><th>對手</th><th>評級</th><th class="n">擔任攻方</th><th class="n">剩餘兵力（我／對手）</th><th class="n">擔任守方</th><th class="n">剩餘兵力（我／對手）</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="nw"><b>${esc(r.m.name)}</b></td><td>${esc(r.m.tier)}</td><td class="n">${res(r.a)}</td><td class="n nw">${k(r.a[0])}／${k(r.a[1])}</td><td class="n">${res(r.d)}</td><td class="n nw">${k(r.d[0])}／${k(r.d[1])}</td></tr>`).join('')}</tbody></table></div><p class="note">結果為試算估計，可對照下方「主流隊伍互打檢查」判斷準確度。</p><button type="button" id="vsGo">重新對戰</button>`;
+  $('vsGo').onclick=vsGoClick}
+function vsGoClick(){$('vsGo').textContent='計算中…';setTimeout(vsMeta,20)}
+function btInit(){btLoad();btInputs();$('vsGo').onclick=vsGoClick;$('metaGo').onclick=()=>{$('metaGo').textContent='計算中…';setTimeout(metaRR,20)};
   $('btIn').addEventListener('change',e=>{const el=e.target.closest('[data-bs]');if(!el)return;const s=+el.dataset.bs,f=el.dataset.f,S=BT.sides[s];
     if(f==='src'){S.src=el.value;btSave();btInputs();return}
     if(f==='meta'){const tm=(SEED.meta||[])[+el.value];if(tm){S.name=tm.name;S.form=tm.form;S.slots=tm.slots.map(x=>({g:x.g,t2:x.t2,t3:x.t3,tl:(x.tl||[]).map(y=>typeof y==='string'?{k:y,q:'善本'}:{...y}),tln:x.tln||[],pt:x.pt&&typeof x.pt==='object'?{...x.pt}:(x.pt||''),fx:(x.fx||[]).slice(),lv:x.lv?{...x.lv}:undefined}));btSave();btInputs();btRender()}return}
