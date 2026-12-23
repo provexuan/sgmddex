@@ -208,7 +208,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:1000px){.rp-body{grid-template-columns:minmax(0,1fr)}.rp-res{order:3}.bt-ins{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.rp-sub{flex-direction:column;font-size:12px}.foe .rp-sub{flex-direction:column;align-items:flex-end}.rp-head{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);padding:10px}.rp-win{width:54px;height:54px;font-size:30px}.rp-name{font-size:15px}.rp-team{gap:5px}.rp-row{padding:4px 5px;font-size:12px}.rp-nm{font-size:13px}}
 .acbox{position:fixed;z-index:50;display:none;max-height:320px;overflow:auto;background:#1f2329;border:1px solid #6a5a35;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
-.acbox div{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;cursor:pointer;font-size:15px}.acbox div span{color:var(--mute);font-size:12px;white-space:nowrap}
+.acbox div{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;cursor:pointer;font-size:15px}.acbox div span{color:var(--mute);font-size:12px;white-space:nowrap}.acbox div b{white-space:nowrap}.acbox{overflow-x:hidden}
 .acbox div.on{background:#3a3423}.acbox div.dim b{color:var(--mute)}
 .picker{grid-template-columns:minmax(0,2fr) minmax(0,1fr)!important}
 .dragh{cursor:grab;color:var(--gold);font-weight:700;user-select:none}.slot.dragging,.bt-slot.dragging{opacity:.5}.mv{min-height:30px;padding:2px 10px}
@@ -579,7 +579,7 @@ function acShow(inp){AC.el=inp;AC.items=acItems(inp,inp.value);AC.idx=0;
   if(!AC.box){AC.box=document.createElement('div');AC.box.className='acbox';document.body.appendChild(AC.box);
     AC.box.addEventListener('mousedown',e=>{const it=e.target.closest('[data-i]');if(it){e.preventDefault();acPick(+it.dataset.i)}})}
   if(!AC.items.length||document.activeElement!==inp){acHide();return}
-  const r=inp.getBoundingClientRect();Object.assign(AC.box.style,{left:r.left+'px',top:(r.bottom+2)+'px',width:Math.max(r.width,220)+'px',display:'block'});
+  const r=inp.getBoundingClientRect(),wd=inp.dataset.ac==='all'?Math.min(360,innerWidth-16):Math.max(r.width,220),lf=Math.max(8,Math.min(r.left,innerWidth-wd-8));Object.assign(AC.box.style,{left:lf+'px',top:(r.bottom+2)+'px',width:wd+'px',display:'block'});
   AC.box.innerHTML=AC.items.map((x,i)=>`<div data-i="${i}" class="${i===AC.idx?'on':''}${x.dim?' dim':''}"><b>${esc(x.v)}</b><span>${esc(x.sub)}</span></div>`).join('')}
 function acHide(){if(AC.box)AC.box.style.display='none';AC.el=null}
 function acPick(i){const inp=AC.el,x=AC.items[i];if(!inp||!x)return;
