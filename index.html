@@ -378,7 +378,7 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <div class="filters" style="grid-template-columns:minmax(0,2fr) repeat(4,minmax(0,1fr))">
 <label>搜尋<input id="rkQ" type="search" placeholder="戰法名、武將名或描述關鍵字"></label>
 <label>類型<select id="rkT2"><option value="">全部</option><option>主動</option><option>追擊</option><option>指揮</option><option>被動</option></select></label>
-<label>效果<select id="rkF"><option value="">全部</option><option value="dmg">有傷害</option><option value="兵刃">兵刃傷害</option><option value="謀略">謀略傷害</option><option value="文武">文武傷害</option><option value="hl">有治療</option><option value="rd">有減傷</option></select></label>
+<label>效果<select id="rkF"><option value="">全部</option><option value="dmg">有傷害</option><option value="兵刃">兵刃傷害</option><option value="謀略">謀略傷害</option><option value="文武">文武傷害</option><option value="hl">有治療</option><option value="rd">有減傷</option><option value="ctl">附帶控制</option></select></label>
 <label>品質<select id="rkQu"><option value="">全部</option><option>橙</option><option>紫</option><option>藍</option></select></label>
 <label>來源<select id="rkSrc"><option value="">全部</option><option value="inherit">傳承戰法</option><option value="self">武將自帶</option><option value="yanyi">衍義戰法</option><option value="other">其他</option></select></label>
 <label>排序依據<select id="rkS"><option value="dmg">傷害係數</option><option value="hl">治療係數</option><option value="rd">減傷係數</option></select></label>
@@ -1370,7 +1370,7 @@ function rank(){
   let xs=T.filter(t=>visT(t)&&(!ty||t.type===ty)&&(!sr||srcOf(t)===sr)&&(!qu||t.quality===qu)
     &&(!['兵刃','謀略','文武'].includes(f)||(t.segs||[]).some(s=>s.kind===f||(f!=='文武'&&s.kind==='最高屬性'))));
   let rows=xs.map(t=>tacSeries(t,ENV0)).filter(r=>r.cast||r.heal||r.redOne);
-  if(f==='dmg'||['兵刃','謀略','文武'].includes(f))rows=rows.filter(r=>r.cast);if(f==='hl')rows=rows.filter(r=>r.heal);if(f==='rd')rows=rows.filter(r=>r.redOne);
+  if(f==='dmg'||['兵刃','謀略','文武'].includes(f))rows=rows.filter(r=>r.cast);if(f==='hl')rows=rows.filter(r=>r.heal);if(f==='rd')rows=rows.filter(r=>r.redOne);if(f==='ctl')rows=rows.filter(r=>CTL_RE.test(r.t.desc||''));
   const tot=r=>r.avg(N,'dmg')+r.avg(N,'hl')+r.avg(N,'rd');
   rows.sort((a,b)=>b.avg(N,K3)-a.avg(N,K3)||tot(b)-tot(a));
   rows.forEach((r,i)=>r.rk=i+1);
