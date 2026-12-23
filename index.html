@@ -26,7 +26,7 @@ h1{font-size:clamp(24px,3.4vw,36px);line-height:1.1;margin:0;font-weight:900;tex
 .sub{color:var(--mute);font-size:14px;margin:4px 0 0}
 nav{display:flex;gap:4px;overflow-x:auto;max-width:1240px;margin:18px auto 0}
 nav a{flex:none;color:var(--ink);text-decoration:none;padding:12px 16px;border-radius:10px 10px 0 0;font-weight:700;opacity:.75}
-nav a.on{background:linear-gradient(180deg,#e8cf8c,#c9a75a);color:#241d10;opacity:1}
+nav .qall{flex:0 0 210px;margin:0 0 6px auto;min-height:36px;padding:6px 12px;font-size:14px;align-self:center}nav a.on{background:linear-gradient(180deg,#e8cf8c,#c9a75a);color:#241d10;opacity:1}
 main{max-width:1240px;margin:0 auto;padding:20px max(4vw,14px) 60px}
 .view{display:none}.view.on{display:block}
 .donate{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:999px;background:linear-gradient(180deg,#e8cf8c,#c9a75a);color:#241d10;font-weight:800;font-size:15px;text-decoration:none;white-space:nowrap;box-shadow:0 2px 8px #0005}
@@ -204,7 +204,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .rp-res td:first-child{white-space:nowrap}.rp-res th,.rp-res td{padding:6px 4px}
 .rp-res{background:#1a1d22;border:1px solid #3a3f47;border-radius:8px;padding:10px;align-self:start}.rp-res table{font-size:14px}
 .bt-ins{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:10px}.bt-in.ally{border-top:3px solid #3d8fe0}.bt-in.foe{border-top:3px solid #c0392b}
-.g-meta{white-space:normal;font-size:13px;margin-top:2px;line-height:1.5}.g-act{gap:6px;flex-wrap:nowrap}.g-act button.sm{padding:4px 10px;white-space:nowrap}td.nw,.nwi{white-space:nowrap}td.nw br+.note{white-space:normal;display:inline-block;min-width:8em}.chip.mir{border-color:var(--gold);color:var(--gold)}.tc-act{margin-top:10px;gap:8px;flex-wrap:nowrap}.tc-act button.sm{flex:1 1 0;padding:4px 6px;white-space:nowrap}.bt-slot{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.bt-more{margin-top:6px}.bt-more summary{cursor:pointer;padding:6px 0}.fields.pt4{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:6px}.fields.pt4 input{padding:9px 6px;text-align:right}.txt-red{color:var(--red)}
+.g-meta{white-space:normal;font-size:13px;margin-top:2px;line-height:1.5}.g-act{gap:6px;flex-wrap:nowrap}.g-act button.sm{padding:4px 10px;white-space:nowrap}td.nw,.nwi{white-space:nowrap}td.nw br+.note{white-space:normal;display:inline-block;min-width:8em}tr.hl td{background:color-mix(in srgb,var(--gold) 18%,transparent)}.chip.mir{border-color:var(--gold);color:var(--gold)}.tc-act{margin-top:10px;gap:8px;flex-wrap:nowrap}.tc-act button.sm{flex:1 1 0;padding:4px 6px;white-space:nowrap}.bt-slot{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.bt-more{margin-top:6px}.bt-more summary{cursor:pointer;padding:6px 0}.fields.pt4{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:6px}.fields.pt4 input{padding:9px 6px;text-align:right}.txt-red{color:var(--red)}
 @media(max-width:1000px){.rp-body{grid-template-columns:minmax(0,1fr)}.rp-res{order:3}.bt-ins{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.rp-sub{flex-direction:column;font-size:12px}.foe .rp-sub{flex-direction:column;align-items:flex-end}.rp-head{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);padding:10px}.rp-win{width:54px;height:54px;font-size:30px}.rp-name{font-size:15px}.rp-team{gap:5px}.rp-row{padding:4px 5px;font-size:12px}.rp-nm{font-size:13px}}
 .acbox{position:fixed;z-index:50;display:none;max-height:320px;overflow:auto;background:#1f2329;border:1px solid #6a5a35;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
@@ -241,7 +241,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <p class="sub">《三國：謀定天下》戰法圖鑑、詞條庫與傷害試算，以社群實測公式與戰報校正估算傷害</p></div>
 <a class="donate" href="https://portaly.cc/provexuan/support" target="_blank" rel="noopener">☕ 支持證明</a>
 </div>
-<nav id="nav"><a href="#battle">對戰試算</a><a href="#calc">單體試算</a><a href="#team">隊伍</a><a href="#rank">戰法排行</a><a href="#tactics">戰法圖鑑</a><a href="#generals">武將圖鑑</a><a href="#terms">詞條庫</a><a href="#gacha">抽卡</a><a href="#arena">演武</a><a href="#backup">資料備份</a><a href="#feedback">意見回饋</a></nav>
+<nav id="nav"><a href="#battle">對戰試算</a><a href="#calc">單體試算</a><a href="#team">隊伍</a><a href="#rank">戰法排行</a><a href="#tactics">戰法圖鑑</a><a href="#generals">武將圖鑑</a><a href="#terms">詞條庫</a><a href="#gacha">抽卡</a><a href="#arena">演武</a><a href="#backup">資料備份</a><a href="#feedback">意見回饋</a><input id="qAll" class="qall" data-ac="all" type="search" autocomplete="off" placeholder="搜尋武將或戰法" aria-label="搜尋武將或戰法"></nav>
 </header>
 <main>
 <div class="row" style="margin-bottom:6px;align-items:center">
@@ -566,6 +566,8 @@ function picker(box,def,onChange){
 /* ---------- 自動完成（武將、戰法）：Enter 選第一筆，方向鍵切換 ---------- */
 const AC={el:null,box:null,items:[],idx:0};
 function acItems(inp,q){q=q.trim();
+  if(inp.dataset.ac==='all'){if(!q)return[];const gs=G.filter(g=>g.name.includes(q)).sort((x,y)=>(y.name.startsWith(q)-x.name.startsWith(q))||(visG(y)-visG(x))||(y.star-x.star)).slice(0,8).map(g=>({v:g.name,sub:`武將・${g.camp}・${g.arm}兵`,k:'g',id:g.id,dim:!visG(g)}));
+    const ts=T.filter(t=>t.name.includes(q)||(t.owner||'').includes(q)).sort((x,y)=>(y.name.startsWith(q)-x.name.startsWith(q))||(visT(y)-visT(x))).slice(0,12).map(t=>({v:t.name,sub:`戰法・${t.quality}・${t.type}${t.owner?'・'+t.owner+'自帶':''}`,k:'t',id:t.id,dim:!visT(t)}));return[...gs,...ts]}
   if(inp.dataset.ac==='g'){const pk=inp._pk,f=pk?pk.filter():'';
     return G.filter(g=>(!q||g.name.includes(q))&&(!f||(f[0]==='c'?g.camp===f.slice(2):f[0]==='a'?g.arm===f.slice(2):roles(g).includes(f.slice(2)))))
      .sort((x,y)=>(y.name.startsWith(q)-x.name.startsWith(q))||(visG(y)-visG(x))||(y.star-x.star)||x.name.length-y.name.length).slice(0,40)
@@ -580,7 +582,9 @@ function acShow(inp){AC.el=inp;AC.items=acItems(inp,inp.value);AC.idx=0;
   const r=inp.getBoundingClientRect();Object.assign(AC.box.style,{left:r.left+'px',top:(r.bottom+2)+'px',width:Math.max(r.width,220)+'px',display:'block'});
   AC.box.innerHTML=AC.items.map((x,i)=>`<div data-i="${i}" class="${i===AC.idx?'on':''}${x.dim?' dim':''}"><b>${esc(x.v)}</b><span>${esc(x.sub)}</span></div>`).join('')}
 function acHide(){if(AC.box)AC.box.style.display='none';AC.el=null}
-function acPick(i){const inp=AC.el,x=AC.items[i];if(!inp||!x)return;inp.value=x.v;acHide();
+function acPick(i){const inp=AC.el,x=AC.items[i];if(!inp||!x)return;
+  if(inp.dataset.ac==='all'){acHide();inp.value='';inp.blur();if(x.k==='t')goTactic(x.id);else goGeneral(x.id);return}
+  inp.value=x.v;acHide();
   inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}))}
 document.addEventListener('input',e=>{const t=e.target;if(t.matches&&t.matches('input[data-ac]')&&e.isTrusted)acShow(t)});
 document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches('input[data-ac]'))acShow(t)});
@@ -2036,6 +2040,8 @@ function renderTactics(){
     <p>${termify(t.desc)}</p>${(()=>{const ms=metaOfT(t);return ms.length?`<p class="note" style="margin:4px 0 0">主流隊伍使用：${ms.slice(0,4).map(x=>metaBtn(x)).join('、')}${ms.length>4?` 等 ${ms.length} 隊`:''}</p>`:''})()}${(t.segs||[]).length?'<div class="chips">'+t.segs.map(s=>`<span class="chip">${esc(s.kind)} ${s.min===s.max?s.min:s.min+'→'+s.max}%${s.targets>1?' ×'+s.targets+'人':''}${s.hits>1?' ×'+s.hits+'次':''}${s.cond?'（條件）':''}</span>`).join('')+'</div>':''}
     </div></div><div class="row tc-act"><button class="sm" data-use-t="${esc(t.id)}">${isMir(t)?'原武將試算':'用於試算'}</button>${isMir(t)?`<button class="sm" data-use-m="${esc(t.id)}">鏡本試算</button>`:''}<button class="sm" data-edit-t="${esc(t.id)}">編輯</button></div></article>`}).join('')||'<p class="note">沒有符合條件的戰法。</p>';
 }
+function goGeneral(id){['gQ','gCamp','gArm','gStar','gRole','gSeasonF'].forEach(k=>$(k).value='');const g=G.find(x=>x.id===id);if(g&&!visG(g)){$('gBP').checked=true;if(sn(g)>VIS.season)$('gSeason').value=sn(g);onVis()}showView('generals');renderGenerals();
+  setTimeout(()=>{const el=$('gr-'+id);if(el){el.scrollIntoView({block:'center'});el.classList.add('hl');setTimeout(()=>el.classList.remove('hl'),1600)}},60)}
 function goTactic(id){
   ['fQ','fQual','fType','fAttr','fSrc','fSeason'].forEach(k=>$(k).value='');
   const t=tById(id);if(t&&!visT(t)){$('gBP').checked=true;if(sn(t)>VIS.season)$('gSeason').value=sn(t);onVis()}
