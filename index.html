@@ -165,6 +165,7 @@ tr.on td{background:rgba(232,163,60,.12)}
 .ar-mail{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0 12px;background:rgba(0,0,0,.25)}.ar-mail.ok{border-color:#e8a33c}.ar-mail p{margin:6px 0}
 button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:600px){.ar-row{grid-template-columns:minmax(0,1fr)}.ar-sl{grid-template-columns:56px minmax(0,1fr)}.gc-card{width:96px}}
+.to-top{position:fixed;right:16px;bottom:16px;z-index:45;width:44px;height:44px;border-radius:50%;padding:0;font-size:18px;line-height:1;display:grid;place-items:center;background:var(--panel);border:1px solid var(--gold);color:var(--gold);box-shadow:0 4px 14px #0007;opacity:0;pointer-events:none;transition:opacity .2s}.to-top.on{opacity:.92;pointer-events:auto}@media print{.to-top{display:none}}
 .ar-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:rgba(0,0,0,.85);color:#fff;padding:8px 14px;border-radius:8px;z-index:70;opacity:0;transition:opacity .2s;pointer-events:none}.ar-toast.on{opacity:1}
 .gc-pity{text-align:center;margin:0 0 12px}.qo-t{color:#e8a33c;font-weight:700}.qp-t{color:#b57be0;font-weight:700}.qb-t{color:#5fa3e0;font-weight:700}
 .gc-res{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;min-height:120px}
@@ -2433,10 +2434,14 @@ function showView(v){if(!VIEWS.includes(v))v='battle';try{if(location.hash!=='#'
 function route(){const h=(location.hash||'#battle').slice(1);const v=VIEWS.includes(h)?h:'battle';
   document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));}
 if('serviceWorker' in navigator&&/\.github\.io$/.test(location.hostname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+function toTopInit(){const b=document.createElement('button');b.type='button';b.className='to-top';b.setAttribute('aria-label','回到頂端');b.title='回到頂端';b.textContent='▲';b.tabIndex=-1;document.body.appendChild(b);
+  b.onclick=()=>{scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});const q=document.querySelector('header nav a.on')||document.getElementById('qAll');q&&q.focus&&q.focus({preventScroll:true})};
+  let raf=0;const up=()=>{raf=0;const on=scrollY>900;b.classList.toggle('on',on);b.tabIndex=on?0:-1;let lift=0;document.querySelectorAll('.cmp-bar').forEach(x=>{if(!x.hidden&&x.offsetParent!==null&&x.getBoundingClientRect().height){const r=x.getBoundingClientRect();if(r.right>innerWidth-76)lift=Math.max(lift,innerHeight-r.top)}});b.style.bottom=(lift?lift+10:16)+'px'};
+  addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(up)},{passive:true});addEventListener('resize',up);new MutationObserver(()=>{if(!raf)raf=requestAnimationFrame(up)}).observe(document.body,{childList:true,subtree:false});up()}
 function a11yLabels(){const SN={Wu:'武力',Zhi:'智力',Tong:'統率',Xian:'先攻'},KN={Pt:'加點',Eq:'裝備',Hs:'馬匹'};
   document.querySelectorAll('input[id],select[id]').forEach(e=>{if(e.getAttribute('aria-label')||e.closest('label'))return;const mm=e.id.match(/^([ad])(Pt|Eq|Hs)(Wu|Zhi|Tong|Xian)$/);const sd=x=>x==='a'?'攻方':'守方';
     if(mm)e.setAttribute('aria-label',`${sd(mm[1])}${SN[mm[3]]}${KN[mm[2]]}`);else if(/^[ad](Eq|Horse)$/.test(e.id))e.setAttribute('aria-label',`${sd(e.id[0])}${e.id.slice(1)==='Eq'?'裝備':'馬匹'}預設`)})}
-function initUI(){a11yLabels();ownLoad();try{if(matchMedia('(hover:hover) and (pointer:fine)').matches)$('qAll').placeholder='搜尋武將或戰法（按 /）'}catch(e){}{const tm=document.querySelector('meta[name=theme-color]'),ap=on=>{document.documentElement.dataset.theme=on?'light':'';if(tm)tm.content=on?'#f6f1e6':'#1b1e23'};$('thLight').checked=document.documentElement.dataset.theme==='light';ap($('thLight').checked);
+function initUI(){a11yLabels();toTopInit();ownLoad();try{if(matchMedia('(hover:hover) and (pointer:fine)').matches)$('qAll').placeholder='搜尋武將或戰法（按 /）'}catch(e){}{const tm=document.querySelector('meta[name=theme-color]'),ap=on=>{document.documentElement.dataset.theme=on?'light':'';if(tm)tm.content=on?'#f6f1e6':'#1b1e23'};$('thLight').checked=document.documentElement.dataset.theme==='light';ap($('thLight').checked);
   $('thLight').onchange=e=>{ap(e.target.checked);try{localStorage.setItem('sgmdTheme',e.target.checked?'light':'dark')}catch(_){}}}
   try{const v=JSON.parse(localStorage.getItem('sgmdVis')||'null');if(v)VIS={...VIS,...v}}catch(e){}
   $('gSeason').innerHTML=Array.from({length:18},(_,i)=>`<option value="${i+1}"${i+1===VIS.season?' selected':''}>S1–S${i+1}</option>`).join('');$('gBP').checked=VIS.bp;
