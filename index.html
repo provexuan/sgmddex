@@ -158,7 +158,7 @@ abbr.term{text-decoration:underline dotted;text-underline-offset:3px;cursor:help
 .ar-oc img,.ar-oc .gc-ph{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:5px}.ar-oc small{font-size:11px;opacity:.75}.ar-oc .link{font-weight:700}.ar-oc .sm2{font-size:12px;font-weight:400}
 .ar-oc.qo{border-color:#e8a33c}.ar-oc.qp{border-color:#b57be0}.ar-oc.qb{border-color:#5fa3e0}
 .ar-kits{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.ar-kit{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;cursor:pointer;align-content:start}.ar-kit>b{font-size:16px}.ar-kit>*:not(input[type=radio]):not(b){grid-column:1/-1}.ar-kit input[type=radio]{width:18px;height:18px;min-height:0;margin:0;align-self:flex-start;accent-color:#e8a33c}.ar-kit.on{outline:2px solid #e8a33c}
-.ar-add{display:flex;gap:6px;margin:4px 0 8px}.ar-add input{flex:1}.ar-add2{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto}@media(max-width:560px){.ar-add2{grid-template-columns:minmax(0,1fr) auto}}
+.ar-add{display:flex;gap:6px;margin:4px 0 8px}.ar-add input{flex:1;min-width:0}.ar-add2{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto}@media(max-width:560px){.ar-add2{grid-template-columns:minmax(0,1fr) auto}}
 .wh-del{top:2px!important;right:2px!important;transform:none!important;background:rgba(160,30,30,.85)!important;color:#fff;border-radius:4px;z-index:3}
 .ar-stage{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 8px}.ar-stage span{flex:1 1 120px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;text-align:center;opacity:.6;display:flex;flex-direction:column}.ar-stage span small{font-size:12px}.ar-stage span.done{opacity:.85}.ar-stage span.cur{opacity:1;border-color:#e8a33c;background:rgba(232,163,60,.15)}
 tr.on td{background:rgba(232,163,60,.12)}
@@ -365,8 +365,8 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 </div>
 <div class="row" style="gap:8px;margin:8px 0 0;align-items:center"><select id="tmMeta" style="width:auto;max-width:100%" aria-label="從主流隊伍建立新隊伍"><option value="">從主流隊伍建立新隊伍…</option></select><button class="sm" id="tmMC" type="button" aria-expanded="false">依持有清單比對主流隊伍</button><button class="sm" id="tmPow" type="button" aria-expanded="false">隊伍強度總覽</button></div>
 <div id="tmMCBox" hidden></div><div id="tmPowBox" hidden></div>
-<div class="ar-add" id="tmShareBox" hidden style="margin:8px 0 0"><input id="tmShareUrl" type="text" readonly aria-label="隊伍分享連結"><button class="sm" id="tmShareCopy" type="button">複製連結</button></div>
-<p class="note" id="tmFormNote" style="margin:6px 0 0"></p><p class="note" style="margin:6px 0 0">拖曳卡片或按 ◀ ▶ 調整位置，陣形會依順序套用前後排。按「分享」可產生隊伍連結，別人開啟後會自動匯入成新隊伍。每位武將以 50 級、自動裝備馬匹與 10 級戰法估算，加點可選推薦、全加單一屬性或自訂分配；係數不含屬性與守方，作為隊伍強度的初步比較。</p>
+<div class="ar-add" id="tmShareBox" hidden style="margin:8px 0 0"><input id="tmShareUrl" type="text" readonly aria-label="隊伍分享連結"><button class="sm" id="tmShareCopy" type="button">複製連結</button><button class="sm" id="tmShareTxt" type="button">複製文字</button></div>
+<p class="note" id="tmFormNote" style="margin:6px 0 0"></p><p class="note" style="margin:6px 0 0">拖曳卡片或按 ◀ ▶ 調整位置，陣形會依順序套用前後排。按「分享」可產生隊伍連結，別人開啟後會自動匯入成新隊伍；「複製文字」會連同武將與戰法清單一起複製，方便貼到通訊軟體。每位武將以 50 級、自動裝備馬匹與 10 級戰法估算，加點可選推薦、全加單一屬性或自訂分配；係數不含屬性與守方，作為隊伍強度的初步比較。</p>
 </div>
 <div class="grid3" id="tmSlots"></div>
 <div class="card" id="tmSum"></div>
@@ -1150,6 +1150,7 @@ function tmInit(){tmLoad();tmImportFromUrl();
   $('tmPowBox').addEventListener('click',e=>{const x=e.target.closest('[data-powsel]');if(x){TCUR=+x.dataset.powsel;tmRenderSlots();$('tmSel').scrollIntoView&&$('tmSel').scrollIntoView({block:'center'})}});
   $('tmShare').onclick=()=>{const u=SITE_URL+'?team='+tmEncode(TEAMS[TCUR]);$('tmShareUrl').value=u;$('tmShareBox').hidden=false;$('tmShareUrl').select();
     const ok=()=>arToast('已複製分享連結'),fail=()=>arToast('請手動複製上方連結');try{navigator.clipboard.writeText(u).then(ok,fail)}catch(e){fail()}};
+  $('tmShareTxt').onclick=()=>{const t=TEAMS[TCUR],fk=fkOf(t.form),rw=rowsOf(fk)||'FBB';const L=[`【${t.name||'未命名'}】${fk}`];t.slots.forEach((sl,i)=>{const g=G.find(x=>x.id===sl.g);if(!g)return;const ts=[(tById(g.selfTactic)||{}).name,sl.t2,sl.t3].filter(Boolean);L.push(`${i+1}. ${rw[i]==='F'?'前排':'後排'} ${g.name}：${ts.join('、')}`)});L.push($('tmShareUrl').value||SITE_URL+'?team='+tmEncode(t));const u=L.join('\n');try{navigator.clipboard.writeText(u).then(()=>arToast('已複製隊伍文字'),()=>arToast('無法複製，請改用複製連結'))}catch(e){arToast('無法複製，請改用複製連結')}};
   $('tmShareCopy').onclick=()=>{const u=$('tmShareUrl').value;$('tmShareUrl').select();try{navigator.clipboard.writeText(u).then(()=>arToast('已複製分享連結'),()=>{document.execCommand('copy');arToast('已複製分享連結')})}catch(e){document.execCommand('copy');arToast('已複製分享連結')}};
   $('tmSel').addEventListener('input',()=>{TCUR=+$('tmSel').value;tmRenderSlots()});
   $('tmName').addEventListener('change',()=>{TEAMS[TCUR].name=$('tmName').value.trim()||'未命名';tmSave();tmRenderSlots()});
