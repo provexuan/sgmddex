@@ -361,8 +361,8 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <label>陣形<select id="tmForm"></select></label>
 <div class="row tm-btns" style="align-items:end;gap:6px"><button class="sm" id="tmNew" type="button">新增</button><button class="sm" id="tmCopy" type="button">複製</button><button class="sm" id="tmDel" type="button">刪除</button><button class="sm" id="tmShare" type="button">分享</button></div>
 </div>
-<div class="row" style="gap:8px;margin:8px 0 0;align-items:center"><select id="tmMeta" style="width:auto;max-width:100%" aria-label="從主流隊伍建立新隊伍"><option value="">從主流隊伍建立新隊伍…</option></select><button class="sm" id="tmMC" type="button" aria-expanded="false">依持有清單比對主流隊伍</button></div>
-<div id="tmMCBox" hidden></div>
+<div class="row" style="gap:8px;margin:8px 0 0;align-items:center"><select id="tmMeta" style="width:auto;max-width:100%" aria-label="從主流隊伍建立新隊伍"><option value="">從主流隊伍建立新隊伍…</option></select><button class="sm" id="tmMC" type="button" aria-expanded="false">依持有清單比對主流隊伍</button><button class="sm" id="tmPow" type="button" aria-expanded="false">隊伍強度總覽</button></div>
+<div id="tmMCBox" hidden></div><div id="tmPowBox" hidden></div>
 <div class="ar-add" id="tmShareBox" hidden style="margin:8px 0 0"><input id="tmShareUrl" type="text" readonly aria-label="隊伍分享連結"><button class="sm" id="tmShareCopy" type="button">複製連結</button></div>
 <p class="note" id="tmFormNote" style="margin:6px 0 0"></p><p class="note" style="margin:6px 0 0">拖曳卡片或按 ◀ ▶ 調整位置，陣形會依順序套用前後排。按「分享」可產生隊伍連結，別人開啟後會自動匯入成新隊伍。每位武將以 50 級、自動裝備馬匹與 10 級戰法估算，加點可選推薦、全加單一屬性或自訂分配；係數不含屬性與守方，作為隊伍強度的初步比較。</p>
 </div>
@@ -1141,6 +1141,8 @@ function tmInit(){tmLoad();tmImportFromUrl();
   $('tmMeta').onchange=()=>{const i=$('tmMeta').value;$('tmMeta').value='';if(i!=='')metaToTeam(+i)};
   $('tmMC').onclick=()=>{const b=$('tmMCBox');b.hidden=!b.hidden;$('tmMC').setAttribute('aria-expanded',String(!b.hidden));if(!b.hidden)mcRender()};
   $('tmMCBox').addEventListener('click',e=>{const x=e.target.closest('[data-mcnew]');if(x)metaToTeam(+x.dataset.mcnew)});
+  $('tmPow').onclick=()=>{const b=$('tmPowBox');b.hidden=!b.hidden;$('tmPow').setAttribute('aria-expanded',String(!b.hidden));if(!b.hidden){b.innerHTML='<p class="note" style="margin:8px 0 0">計算中…</p>';setTimeout(tmPowRender,20)}};
+  $('tmPowBox').addEventListener('click',e=>{const x=e.target.closest('[data-powsel]');if(x){TCUR=+x.dataset.powsel;tmRenderSlots();$('tmSel').scrollIntoView&&$('tmSel').scrollIntoView({block:'center'})}});
   $('tmShare').onclick=()=>{const u=SITE_URL+'?team='+tmEncode(TEAMS[TCUR]);$('tmShareUrl').value=u;$('tmShareBox').hidden=false;$('tmShareUrl').select();
     const ok=()=>arToast('已複製分享連結'),fail=()=>arToast('請手動複製上方連結');try{navigator.clipboard.writeText(u).then(ok,fail)}catch(e){fail()}};
   $('tmShareCopy').onclick=()=>{const u=$('tmShareUrl').value;$('tmShareUrl').select();try{navigator.clipboard.writeText(u).then(()=>arToast('已複製分享連結'),()=>{document.execCommand('copy');arToast('已複製分享連結')})}catch(e){document.execCommand('copy');arToast('已複製分享連結')}};
@@ -1566,6 +1568,12 @@ function vsMeta(){const M=SEED.meta||[],keep=BT,mine=JSON.parse(JSON.stringify(B
   rows.sort((x,y)=>(y.a[0]-y.a[1]+y.d[0]-y.d[1])-(x.a[0]-x.a[1]+x.d[0]-x.d[1]));
   $('vsMeta').innerHTML=`<p class="note" style="margin:0 0 6px">${esc(mine.name||'攻方隊伍')}：擔任攻方 ${wa} 勝、擔任守方 ${wd} 勝（共 ${rows.length} 支主流隊伍），依兵力差由優至劣排序。</p><div class="scroll"><table class="stack vs-t"><thead><tr><th>對手</th><th>評級</th><th class="n">擔任攻方</th><th class="n">剩餘兵力（我／對手）</th><th class="n">擔任守方</th><th class="n">剩餘兵力（我／對手）</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="nw"><b>${esc(r.m.name)}</b></td><td>${esc(r.m.tier)}</td><td class="n">${res(r.a)}</td><td class="n nw">${k(r.a[0])}／${k(r.a[1])}</td><td class="n">${res(r.d)}</td><td class="n nw">${k(r.d[0])}／${k(r.d[1])}</td></tr>`).join('')}</tbody></table></div><p class="note">結果為試算估計，可對照下方「主流隊伍互打檢查」判斷準確度。</p><button type="button" id="vsGo">重新對戰</button>`;
   $('vsGo').onclick=vsGoClick}
+function vsRecord(mine,skipName){const M=SEED.meta||[],keep=BT,lv=mine.lv||50,fight=(a,b)=>{BT={sides:[a,b]};const{R}=btSim();return[0,1].map(s=>R[s].filter(Boolean).reduce((x,r)=>x+r.left,0))};let wa=0,wd=0,n=0;
+  try{for(const m of M){if(skipName&&m.name===skipName)continue;const op={name:m.name,form:m.form,lv,slots:m.slots};const a=fight(mine,op),d=fight(op,mine);n++;if(a[0]>a[1])wa++;if(d[1]>d[0])wd++}}finally{BT=keep}return{wa,wd,n}}
+function tmPowRender(){const box=$('tmPowBox');const ts=TEAMS.map((t,i)=>({t,i})).filter(x=>x.t.slots.some(sl=>sl.g));
+  if(!ts.length){box.innerHTML='<p class="note" style="margin:8px 0 0">目前沒有已設定武將的隊伍。</p>';return}
+  const rows=ts.map(({t,i})=>{const r=vsRecord({name:t.name,form:t.form,lv:50,slots:JSON.parse(JSON.stringify(t.slots))},(SEED.meta||[]).some(m=>m.name===t.name)?t.name:null);return{t,i,...r,sum:r.wa+r.wd}}).sort((a,b)=>b.sum-a.sum);
+  box.innerHTML=`<p class="note" style="margin:8px 0 6px">每支隊伍以 50 級分別擔任攻方與守方，與每支主流隊伍各打一場；與隊伍同名的主流隊伍不列入。</p><div class="scroll"><table class="stack pow-t"><thead><tr><th>隊伍</th><th>武將</th><th class="n">擔任攻方勝場</th><th class="n">擔任守方勝場</th><th class="n">合計</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td class="nw"><b>${esc(r.t.name)}</b></td><td>${esc(r.t.slots.map(sl=>(G.find(g=>g.id===sl.g)||{}).name||'—').join('、'))}</td><td class="n">${r.wa}／${r.n}</td><td class="n">${r.wd}／${r.n}</td><td class="n"><b>${r.sum}</b></td><td class="nw"><button class="sm" type="button" data-powsel="${r.i}">切換到此隊</button></td></tr>`).join('')}</tbody></table></div>`}
 function vsGoClick(){$('vsGo').textContent='計算中…';setTimeout(vsMeta,20)}
 function btInit(){btLoad();btImportFromUrl();btInputs();$('vsGo').onclick=vsGoClick;$('metaGo').onclick=()=>{$('metaGo').textContent='計算中…';setTimeout(metaRR,20)};
   $('btIn').addEventListener('change',e=>{const el=e.target.closest('[data-bs]');if(!el)return;const s=+el.dataset.bs,f=el.dataset.f,S=BT.sides[s];
