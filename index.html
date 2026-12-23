@@ -204,7 +204,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .rp-res td:first-child{white-space:nowrap}.rp-res th,.rp-res td{padding:6px 4px}
 .rp-res{background:#1a1d22;border:1px solid #3a3f47;border-radius:8px;padding:10px;align-self:start}.rp-res table{font-size:14px}
 .bt-ins{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:10px}.bt-in.ally{border-top:3px solid #3d8fe0}.bt-in.foe{border-top:3px solid #c0392b}
-.g-meta{white-space:normal;font-size:13px;margin-top:2px;line-height:1.5}.g-act{gap:6px;flex-wrap:nowrap}.g-act button.sm{padding:4px 10px;white-space:nowrap}td.nw,.nwi{white-space:nowrap}td.nw br+.note{white-space:normal;display:inline-block;min-width:8em}tr.hl td{background:color-mix(in srgb,var(--gold) 18%,transparent)}.chip.mir{border-color:var(--gold);color:var(--gold)}.tc-act{gap:8px;flex-wrap:nowrap}.tc-act button.sm{flex:1 1 0;padding:4px 6px;white-space:nowrap}.bt-slot{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.bt-more{margin-top:6px}.bt-more summary{cursor:pointer;padding:6px 0}.fields.pt4{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:6px}.fields.pt4 input{padding:9px 6px;text-align:right}.txt-red{color:var(--red)}
+.g-meta{white-space:normal;font-size:13px;margin-top:2px;line-height:1.5}.g-act{gap:6px;flex-wrap:nowrap}.g-act button.sm{padding:4px 10px;white-space:nowrap}td.nw,.nwi{white-space:nowrap}td.nw br+.note{white-space:normal;display:inline-block;min-width:8em}tr.hl td{background:color-mix(in srgb,var(--gold) 18%,transparent)}.cmp-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:40;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;background:var(--panel);border:1px solid var(--gold);border-radius:14px;padding:8px 14px;box-shadow:0 4px 16px #0008;max-width:calc(100vw - 24px)}.cmp-bar[hidden]{display:none}.cmp-b{margin-left:auto;min-height:28px;padding:2px 10px;font-size:13px;white-space:nowrap}.cmp-b.on{border-color:var(--gold);color:var(--gold)}.cmp-card{margin-bottom:14px}.cmp-t{table-layout:fixed;width:100%;min-width:560px}.cmp-t .cmp-l{width:7.5em}.cmp-t th,.cmp-t td{vertical-align:top;white-space:normal;text-align:left}.cmp-t td.best{color:var(--gold);font-weight:700}.cmp-d{font-size:14px}.chip.mir{border-color:var(--gold);color:var(--gold)}.tc-act{gap:8px;flex-wrap:nowrap}.tc-act button.sm{flex:1 1 0;padding:4px 6px;white-space:nowrap}.bt-slot{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.bt-more{margin-top:6px}.bt-more summary{cursor:pointer;padding:6px 0}.fields.pt4{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:6px}.fields.pt4 input{padding:9px 6px;text-align:right}.txt-red{color:var(--red)}
 @media(max-width:1000px){.rp-body{grid-template-columns:minmax(0,1fr)}.rp-res{order:3}.bt-ins{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.rp-sub{flex-direction:column;font-size:12px}.foe .rp-sub{flex-direction:column;align-items:flex-end}.rp-head{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);padding:10px}.rp-win{width:54px;height:54px;font-size:30px}.rp-name{font-size:15px}.rp-team{gap:5px}.rp-row{padding:4px 5px;font-size:12px}.rp-nm{font-size:13px}}
 .acbox{position:fixed;z-index:50;display:none;max-height:320px;overflow:auto;background:#1f2329;border:1px solid #6a5a35;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
@@ -376,7 +376,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <label>賽季<select id="fSeason"><option value="">全部</option></select></label>
 </div>
 <label class="chk" style="margin-bottom:10px"><input type="checkbox" id="fImg">顯示圖片</label>
-<div class="list" id="tList"></div>
+<div id="cmpBox"></div><div class="list" id="tList"></div><div id="cmpBar" class="cmp-bar" hidden></div>
 </section>
 
 <!-- ===== 武將圖鑑 ===== -->
@@ -2029,13 +2029,35 @@ function arToast(msg){let t=$('arToast');if(!t){t=document.createElement('div');
 const srcOf=t=>['inherit','self','yanyi'].includes(t.source)?t.source:'other';
 /* 有鏡本的自帶戰法：依演武鏡本池（SEED.armir）的武將，只有這些武將的自帶戰法會出現鏡本 */
 const isMir=t=>t&&t.source==='self'&&(SEED.armir||[]).some(n=>{const g=G.find(x=>x.name===n);return g&&g.selfTactic===t.id});
+/* 戰法比較：最多 3 個並排 */
+let CMP=[];
+function cmpToggle(id){const i=CMP.indexOf(id);if(i>=0)CMP.splice(i,1);else{if(CMP.length>=3){arToast('最多比較 3 個戰法');return}CMP.push(id)}
+  document.querySelectorAll('[data-cmp]').forEach(b=>{const on=CMP.includes(b.dataset.cmp);b.classList.toggle('on',on);b.textContent=on?'✓ 比較':'＋ 比較'});cmpBarRender()}
+function cmpBarRender(){const b=$('cmpBar');b.hidden=!CMP.length;
+  b.innerHTML=`<span class="note">比較 ${CMP.length}／3</span>${CMP.map(id=>`<span class="chip">${esc((tById(id)||{}).name||'')}<button class="ar-x" style="position:static;margin-left:4px" type="button" data-cmpx="${esc(id)}" aria-label="移除">×</button></span>`).join('')}<button class="pri sm" type="button" id="cmpGo"${CMP.length<2?' disabled title="請至少選 2 個戰法"':''}>開始比較</button><button class="sm" type="button" id="cmpClr">清除</button>`}
+function cmpRender(){const ts=CMP.map(tById).filter(Boolean);if(ts.length<2){$('cmpBox').innerHTML='';return}
+  const R=ts.map(t=>tacSeries(t,ENV0)),fx=v=>Math.round(v)+'%',best=(vals,i)=>{const m=Math.max(...vals);return m>0&&vals[i]===m&&vals.filter(v=>v===m).length<vals.length?' class="best"':''};
+  const src=t=>t.source==='self'?`${t.owner||''}自帶${isMir(t)?'（演武有鏡本）':''}`:t.source==='yanyi'||t.yan?'衍義戰法':t.source==='inherit'?'傳承戰法':'其他';
+  const prob=t=>t.probMin==null?'未載明':(t.probMin===t.probMax?t.probMin+'%':t.probMin+'%→'+t.probMax+'%');
+  const segs=t=>(t.segs||[]).length?t.segs.map(sg=>`${sg.kind} ${sg.min===sg.max?sg.min:sg.min+'→'+sg.max}%${sg.targets>1?' ×'+sg.targets+'人':''}${sg.hits>1?' ×'+sg.hits+'次':''}${sg.cond?'（條件）':''}`).join('<br>'):'無直接傷害';
+  const k3=[['dmg','傷害係數'],['hl','治療係數'],['rd','減傷係數']].map(([k,n])=>{const v=R.map(r=>r.avg(8,k));return`<tr><th>${n}</th>${v.map((x,i)=>`<td${best(v,i)}>${x>0?fx(x):'—'}</td>`).join('')}</tr>`}).join('');
+  $('cmpBox').innerHTML=`<div class="card cmp-card"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><b>戰法比較</b><button class="sm" type="button" id="cmpClose">關閉</button></div>
+  <div class="scroll"><table class="cmp-t"><colgroup><col class="cmp-l">${ts.map(()=>'<col>').join('')}</colgroup><thead><tr><th></th>${ts.map(t=>`<th><button type="button" class="link" data-goto="${esc(t.id)}">${esc(t.name)}</button> <span class="chip q${esc(t.quality)}">${esc(t.quality)}</span></th>`).join('')}</tr></thead><tbody>
+  <tr><th>類型・屬性</th>${ts.map(t=>`<td>${esc(t.type)}・${esc(t.attr)}</td>`).join('')}</tr>
+  <tr><th>發動率</th>${ts.map(t=>`<td>${esc(prob(t))}</td>`).join('')}</tr>
+  <tr><th>來源</th>${ts.map(t=>`<td>${esc(src(t))}${t.season?'・'+esc(t.season):''}</td>`).join('')}</tr>
+  <tr><th>傷害段落</th>${ts.map(t=>`<td>${segs(t)}</td>`).join('')}</tr>
+  ${k3}
+  <tr><th>說明</th>${ts.map(t=>`<td class="cmp-d">${termify(t.desc)}</td>`).join('')}</tr></tbody></table></div>
+  <p class="note" style="margin:6px 0 0">係數為 10 級戰法、第 1–8 回合的平均期望值（已乘上發動率與生效回合，不計武將屬性），與「戰法排行」相同的計算方式；金色為三者中最高。</p></div>`;
+  $('cmpBox').scrollIntoView&&$('cmpBox').scrollIntoView({block:'start'})}
 function renderTactics(){
   const q=$('fQ').value.trim(),qu=$('fQual').value,ty=$('fType').value,at=$('fAttr').value,sr=$('fSrc').value,se=$('fSeason').value,showImg=$('fImg').checked;
   const xs=T.filter(t=>visT(t)&&(!q||(t.name+(t.owner||'')+t.desc).includes(q))&&(!qu||t.quality===qu)&&(!ty||t.type===ty)&&(!at||t.attr===at)&&(!sr||(sr==='mirror'?isMir(t):srcOf(t)===sr))&&(!se||t.season===se));
   $('tCount').textContent=`共 ${xs.length} 筆`;
   $('tList').innerHTML=xs.map(t=>{const p=t.probMin==null?'未載明':(t.probMin===t.probMax?t.probMin+'%':t.probMin+'%→'+t.probMax+'%');
     const im=showImg&&img(t.id);const og=t.owner&&G.find(g=>g.name===t.owner);
-    return`<article class="card tc" id="tc-${esc(t.id)}"><div class="${im?'tcw':''}">${im?`<img class="thumb" alt="" loading="lazy" src="${esc(im)}">`:''}<div><h3>${esc(t.name)} ${t.quality?`<span class="chip q${esc(t.quality)}">${esc(t.quality)}</span>`:''}</h3>
+    return`<article class="card tc" id="tc-${esc(t.id)}"><div class="${im?'tcw':''}">${im?`<img class="thumb" alt="" loading="lazy" src="${esc(im)}">`:''}<div><h3>${esc(t.name)} ${t.quality?`<span class="chip q${esc(t.quality)}">${esc(t.quality)}</span>`:''}<button type="button" class="sm cmp-b${CMP.includes(t.id)?' on':''}" data-cmp="${esc(t.id)}">${CMP.includes(t.id)?'✓ 比較':'＋ 比較'}</button></h3>
     <div class="chips"><span class="chip">${esc(t.type)}</span><span class="chip">${esc(t.attr)}</span><span class="chip">發動率 ${esc(p)}</span>${t.owner?(og?`<button class="chip link" data-gotog="${esc(og.id)}">${esc(t.owner)} 自帶</button>`:'<span class="chip">'+esc(t.owner)+' 自帶</span>'):''}${isMir(t)?'<span class="chip mir" title="演武中會出現這個戰法的鏡本，可裝在其他武將身上，不能裝回原武將">演武有鏡本</span>':''}${srcOf(t)==='other'?'<span class="chip">其他來源</span>':''}${t.yan?`<span class="chip" title="原戰法：${esc(t.yan.base)}">衍義・${esc(t.yan.route)}</span>`:''}${t.season?'<span class="chip">'+esc(t.season)+'</span>':''}${t.note?'<span class="chip">'+esc(t.note)+'</span>':''}</div>
     <p>${termify(t.desc)}</p>${(()=>{const ms=metaOfT(t);return ms.length?`<p class="note" style="margin:4px 0 0">主流隊伍使用：${ms.slice(0,4).map(x=>metaBtn(x)).join('、')}${ms.length>4?` 等 ${ms.length} 隊`:''}</p>`:''})()}${(t.segs||[]).length?'<div class="chips">'+t.segs.map(s=>`<span class="chip">${esc(s.kind)} ${s.min===s.max?s.min:s.min+'→'+s.max}%${s.targets>1?' ×'+s.targets+'人':''}${s.hits>1?' ×'+s.hits+'次':''}${s.cond?'（條件）':''}</span>`).join('')+'</div>':''}
     </div></div><div class="row tc-act"><button class="sm" data-use-t="${esc(t.id)}">${isMir(t)?'原武將試算':'用於試算'}</button>${isMir(t)?`<button class="sm" data-use-m="${esc(t.id)}">鏡本試算</button>`:''}<button class="sm" data-edit-t="${esc(t.id)}">編輯</button></div></article>`}).join('')||'<p class="note">沒有符合條件的戰法。</p>';
@@ -2242,6 +2264,11 @@ function initUI(){
   document.addEventListener('click',e=>{
     const go=e.target.closest('[data-goto]');if(go){e.preventDefault();goTactic(go.dataset.goto);return}
     const gg=e.target.closest('[data-gotog]');if(gg){e.preventDefault();['gQ','gCamp','gArm','gStar','gRole','gSeasonF'].forEach(k=>$(k).value='');showView('generals');renderGenerals();setTimeout(()=>{const el=$('gr-'+gg.dataset.gotog);if(el)el.scrollIntoView({block:'center'})},60);return}
+    const cb=e.target.closest('[data-cmp]');if(cb){e.preventDefault();cmpToggle(cb.dataset.cmp);return}
+    const cx=e.target.closest('[data-cmpx]');if(cx){e.preventDefault();cmpToggle(cx.dataset.cmpx);if($('cmpBox').innerHTML)cmpRender();return}
+    if(e.target.closest('#cmpGo')){cmpRender();return}
+    if(e.target.closest('#cmpClr')){CMP=[];document.querySelectorAll('[data-cmp]').forEach(b=>{b.classList.remove('on');b.textContent='＋ 比較'});cmpBarRender();$('cmpBox').innerHTML='';return}
+    if(e.target.closest('#cmpClose')){$('cmpBox').innerHTML='';return}
     const mt=e.target.closest('[data-meta]');if(mt){e.preventDefault();metaLoad(+mt.dataset.meta);return}
     const nv=e.target.closest('#nav a');if(nv){e.preventDefault();showView(nv.getAttribute('href').slice(1));window.scrollTo(0,0);return}
     const um=e.target.closest('[data-use-m]');if(um){const t=tById(um.dataset.useM);if(t){const cur=PA.get();if(cur&&cur.selfTactic===t.id){const alt=G.find(x=>x.id!==cur.id&&visG(x));if(alt){PA.id=alt.id;PA.fill();recPts(PA,'a');fillEq(PA,'a')}}if(!$('aT2').value||$('aT2').value===t.name)$('aT2').value=t.name;else $('aT3').value=t.name;SEL=$('aT2').value===t.name?'t2':'t3'}showView('calc');calc();window.scrollTo(0,0);return}
