@@ -1607,7 +1607,7 @@ function metaRR(){const M=SEED.meta||[];const n=M.length,W=M.map(()=>0);const ke
   const rows=M.map((m,i)=>({m,w:W[i]})).sort((a,b)=>b.w-a.w);
   $('metaRR').innerHTML=`<div class="scroll"><table><thead><tr><th>試算排名</th><th>隊伍</th><th>社群評級</th><th>武將</th><th class="n">勝場（共 ${n-1} 場）</th></tr></thead><tbody>${rows.map((r,k)=>`<tr><td>${k+1}</td><td>${esc(r.m.name)}</td><td>${esc(r.m.tier)}</td><td>${esc(r.m.slots.map(x=>(G.find(g=>g.id===x.g)||{}).name).join('、'))}</td><td class="n">${r.w}</td></tr>`).join('')}</tbody></table></div><p class="note">主流隊伍與評級整理自社群「三國謀定天下 貂蟬攻略合集」S6 表格。評級高卻試算排名低的隊伍，代表有機制尚未模擬到。</p><button type="button" id="metaGo">重新互打</button>`;
   $('metaGo').onclick=()=>{$('metaGo').textContent='計算中…';setTimeout(metaRR,20)}}
-function vsMeta(){const M=SEED.meta||[],keep=BT,mine=JSON.parse(JSON.stringify(BT.sides[0]));
+function vsMeta(){const M=metaInS(),keep=BT,mine=JSON.parse(JSON.stringify(BT.sides[0]));
   if(!mine.slots.some(sl=>sl.g)){$('vsMeta').innerHTML='<p class="note">請先在攻方設定至少一名武將。</p><button type="button" class="pri" id="vsGo">開始對戰</button>';$('vsGo').onclick=vsGoClick;return}
   const lv=mine.lv||50,fight=(a,b)=>{BT={sides:[a,b]};const{R}=btSim();return[0,1].map(s=>R[s].filter(Boolean).reduce((x,r)=>x+r.left,0))};
   const rows=[];try{for(const m of M){if(mine.src==='meta'&&m.name===mine.name)continue;const op={name:m.name,form:m.form,lv,slots:m.slots};const a=fight(mine,op),d=fight(op,mine);rows.push({m,a:[a[0],a[1]],d:[d[1],d[0]]})}}finally{BT=keep}
@@ -1616,7 +1616,7 @@ function vsMeta(){const M=SEED.meta||[],keep=BT,mine=JSON.parse(JSON.stringify(B
   rows.sort((x,y)=>(y.a[0]-y.a[1]+y.d[0]-y.d[1])-(x.a[0]-x.a[1]+x.d[0]-x.d[1]));
   $('vsMeta').innerHTML=`<p class="note" style="margin:0 0 6px">${esc(mine.name||'攻方隊伍')}：擔任攻方 ${wa} 勝、擔任守方 ${wd} 勝（共 ${rows.length} 支主流隊伍），依兵力差由優至劣排序。</p><div class="scroll"><table class="stack vs-t"><thead><tr><th>對手</th><th>評級</th><th class="n">擔任攻方</th><th class="n">剩餘兵力（我／對手）</th><th class="n">擔任守方</th><th class="n">剩餘兵力（我／對手）</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="nw"><b>${esc(r.m.name)}</b></td><td>${esc(r.m.tier)}</td><td class="n">${res(r.a)}</td><td class="n nw">${k(r.a[0])}／${k(r.a[1])}</td><td class="n">${res(r.d)}</td><td class="n nw">${k(r.d[0])}／${k(r.d[1])}</td></tr>`).join('')}</tbody></table></div><p class="note">結果為試算估計，可對照下方「主流隊伍互打檢查」判斷準確度。</p><button type="button" id="vsGo">重新對戰</button>`;
   $('vsGo').onclick=vsGoClick}
-function vsRecord(mine,skipName){const M=SEED.meta||[],keep=BT,lv=mine.lv||50,fight=(a,b)=>{BT={sides:[a,b]};const{R}=btSim();return[0,1].map(s=>R[s].filter(Boolean).reduce((x,r)=>x+r.left,0))};let wa=0,wd=0,n=0;
+function vsRecord(mine,skipName){const M=metaInS(),keep=BT,lv=mine.lv||50,fight=(a,b)=>{BT={sides:[a,b]};const{R}=btSim();return[0,1].map(s=>R[s].filter(Boolean).reduce((x,r)=>x+r.left,0))};let wa=0,wd=0,n=0;
   try{for(const m of M){if(skipName&&m.name===skipName)continue;const op={name:m.name,form:m.form,lv,slots:m.slots};const a=fight(mine,op),d=fight(op,mine);n++;if(a[0]>a[1])wa++;if(d[1]>d[0])wd++}}finally{BT=keep}return{wa,wd,n}}
 
 
@@ -1624,7 +1624,7 @@ function vsRecord(mine,skipName){const M=SEED.meta||[],keep=BT,lv=mine.lv||50,fi
 async function tmSwRun(){const box=$('tmSwBox'),t=TEAMS[TCUR],own=$('tmSwOwn')&&$('tmSwOwn').checked;
   const foot=`<div class="row" style="align-items:center;gap:12px;margin:8px 0 0"><label class="chk"><input type="checkbox" id="tmSwOwn"${own?' checked':''}>只限已擁有的戰法</label><button type="button" class="sm" id="tmSwGo">重新試算</button></div>`;
   if(!t.slots.some(x=>x.g)){box.innerHTML='<p class="note" style="margin:8px 0 0">目前隊伍尚未設定武將。</p>';return}
-  const rk=x=>parseFloat(String(x).replace(/[^0-9.]/g,''))||9,ALL=(SEED.meta||[]).filter(m=>m.name!==t.name),TOP=ALL.slice().sort((a,b)=>rk(a.tier)-rk(b.tier)).slice(0,8),keep=BT;
+  const rk=x=>parseFloat(String(x).replace(/[^0-9.]/g,''))||9,ALL=metaInS().filter(m=>m.name!==t.name),TOP=ALL.slice().sort((a,b)=>rk(a.tier)-rk(b.tier)).slice(0,8),keep=BT;
   const used=new Set(t.slots.flatMap(sl=>{const g=G.find(x=>x.id===sl.g),st=g&&tById(g.selfTactic);return[st&&st.name,sl.t2,sl.t3]}).filter(Boolean));
   const sc=x=>{const r=tacSeries(x,ENV0,10);return r.avg(8,'dmg')+r.avg(8,'hl')+r.avg(8,'rd')};
   let C=T.filter(x=>visT(x)&&(x.source==='inherit'||x.source==='yanyi')&&!used.has(x.name)&&(!own||ownT(x)));if(!own)C=C.map(x=>({x,v:sc(x)})).sort((a,b)=>b.v-a.v).slice(0,40).map(o=>o.x);
@@ -1645,7 +1645,7 @@ document.addEventListener('click',e=>{const id=e.target&&e.target.id;if(id==='tm
 async function tmFmRun(){const box=$('tmFmBox'),t=TEAMS[TCUR],fix=!$('tmFmFix')||$('tmFmFix').checked;
   const head=`<div class="row" style="align-items:center;gap:12px;margin:8px 0 0"><label class="chk"><input type="checkbox" id="tmFmFix"${fix?' checked':''}>主將維持第一位</label><button type="button" class="sm" id="tmFmGo">重新試算</button></div>`;
   if(!t.slots.some(x=>x.g)){box.innerHTML='<p class="note" style="margin:8px 0 0">目前隊伍尚未設定武將。</p>';return}
-  const PM=fix?[[0,1,2],[0,2,1]]:[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]],M=(SEED.meta||[]).filter(m=>m.name!==t.name),keep=BT,rows=[],cur=fkOf(t.form),tot=Object.keys(FORM_DEF).reduce((a,fk)=>a+fmPerms(fk,PM).length,0);
+  const PM=fix?[[0,1,2],[0,2,1]]:[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]],M=metaInS().filter(m=>m.name!==t.name),keep=BT,rows=[],cur=fkOf(t.form),tot=Object.keys(FORM_DEF).reduce((a,fk)=>a+fmPerms(fk,PM).length,0);
   const fight=(a,b)=>{BT={sides:[a,b]};const{R}=btSim();return[0,1].map(s=>R[s].filter(Boolean).reduce((x,r)=>x+r.left,0))};
   try{for(const fk of Object.keys(FORM_DEF))for(const pm of fmPerms(fk,PM)){const me={name:t.name,form:fk,lv:50,slots:JSON.parse(JSON.stringify(pm.map(i=>t.slots[i])))};let w=0,mg=0;
       for(const m of M){const op={name:m.name,form:m.form,lv:50,slots:m.slots};const a=fight(me,op),d=fight(op,me);if(a[0]>a[1])w++;if(d[1]>d[0])w++;mg+=a[0]-a[1]+d[1]-d[0]}
@@ -1917,6 +1917,8 @@ function arHonor(){if(!AR.res)return null;const pl=k=>k.place==='殿軍'?'第 4 
 const sig=x=>1/(1+Math.exp(-x));
 /* 主流隊伍：只取目前所選賽季已開放的武將與戰法組得出來的隊伍（主流隊伍表依版本更新，舊賽季不會混入新武將） */
 const metaOk=m=>m.slots.every(sl=>{const g=G.find(x=>x.id===sl.g);return(!g||inSeason(g))&&[sl.t2,sl.t3].every(n=>{if(!n)return true;const t=tByName(n);return!t||inSeason(t)})});
+/* 對戰、隊伍強度與建議功能的對手：只取目前賽季組得出來的主流隊伍，都組不出來時才用全部 */
+function metaInS(){const a=SEED.meta||[],ok=a.filter(metaOk);return ok.length?ok:a}
 const metaTeams=()=>{const all=(SEED.meta||[]),ok=all.filter(metaOk);return(ok.length>=4?ok:all).map(m=>({form:m.form,slots:m.slots}))};
 /* 演武試算對手：演武常見的強勢核心代表陣容（不計科技、裝備、韜略），依目前賽季可用的武將與戰法篩選 */
 const AR_BENCH=[
