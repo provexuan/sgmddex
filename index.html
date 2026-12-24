@@ -2436,7 +2436,7 @@ function renderTerms(){if(!TERMS._tl){TERMS._tl=1;for(const t of Object.values(T
   $('tmList').innerHTML=groups.map(g=>`<div class="card"><h3 style="margin-top:0">${esc(g)}</h3>${xs.filter(t=>t[0]===g).map(t=>`<div class="termrow"><b>${esc(t[1])}</b><div>${esc(t[2])}${t[3]?`<div class="note">${esc(t[3])}</div>`:''}</div></div>`).join('')}</div>`).join('')||'<p class="note">沒有符合條件的詞條。</p>';
 }
 const VIEWS=['battle','calc','team','rank','tactics','generals','terms','gacha','arena','formula','backup','feedback'];
-function showView(v){if(!VIEWS.includes(v))v='battle';try{if(location.hash!=='#'+v)history.pushState(null,'','#'+v)}catch(e){}
+function showView(v){if(!VIEWS.includes(v))v='battle';try{if(location.hash!=='#'+v){history.replaceState(Object.assign({},history.state||{},{sy:Math.round(scrollY)}),'');history.pushState(null,'','#'+v)}}catch(e){}
   document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));}
 function route(){const h=(location.hash||'#battle').slice(1);const v=VIEWS.includes(h)?h:'battle';
   document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));}
@@ -2521,7 +2521,9 @@ function initUI(){a11yLabels();toTopInit();ownLoad();try{if(matchMedia('(hover:h
     try{const b=new Blob([$('exT').value],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);$('exMsg').textContent='已下載。'}catch(e){$('exMsg').textContent='此環境無法下載，請改用複製。'}};
   $('clr').onclick=()=>{$('clrOk').hidden=false};
   $('clrOk').onclick=async()=>{for(const k of['tactics','generals'])for(const id of Object.keys(OV[k]))await save(k,id,null);K={...DEFK};await saveK();$('clrOk').hidden=true;refreshAll()};
-  window.addEventListener('hashchange',route);window.addEventListener('popstate',route);
+  window.addEventListener('hashchange',route);window.addEventListener('popstate',e=>{route();const y=e.state&&e.state.sy;if(typeof y==='number')requestAnimationFrame(()=>scrollTo(0,y))});
+  /* 記住每一筆瀏覽紀錄的捲動位置，按返回時回到原處 */
+  {let tm=0;addEventListener('scroll',()=>{clearTimeout(tm);tm=setTimeout(()=>{try{history.replaceState(Object.assign({},history.state||{},{sy:Math.round(scrollY)}),'')}catch(e){}},250)},{passive:true})}
 }
 boot();
 }
