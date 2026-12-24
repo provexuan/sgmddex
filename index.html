@@ -622,14 +622,17 @@ const AC={el:null,box:null,items:[],idx:0};
 const RC_KEY='sgmdRecent';function rcLoad(){try{const a=JSON.parse(localStorage.getItem(RC_KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
 function rcAdd(k,id){try{const a=rcLoad().filter(x=>!(x.k===k&&x.id===id));a.unshift({k,id});localStorage.setItem(RC_KEY,JSON.stringify(a.slice(0,8)))}catch(e){}}
 function rcItems(){const out=rcLoad().map(x=>{if(x.k==='g'){const g=G.find(y=>y.id===x.id);return g&&{v:g.name,sub:`最近查看・武將・${g.camp}・${g.arm}兵`,k:'g',id:g.id,dim:!visG(g),own:ownG(g)}}const t=tById(x.id);return t&&{v:t.name,sub:`最近查看・戰法・${t.quality}・${t.type}`,k:'t',id:t.id,dim:!visT(t),own:ownT(t)}}).filter(Boolean);if(out.length)out.push({v:'清除最近查看',sub:'',k:'rc'});return out}
+/* 搜尋時繁簡互通：圖鑑用字的繁體對應簡體，比對前兩邊都轉成簡體 */
+const TS_P='並并乾干亂乱佈布來来係系倉仓個个側侧備备傳传傷伤傾倾僅仅儀仪儁俊儉俭優优兇凶內内兩两別别則则剋克剛刚劃划劉刘動动勝胜勢势勵励協协厲厉吳吴呂吕問问喬乔單单嘗尝嘯啸國国圍围圖图執执堅坚奪夺奮奋妝妆孫孙學学宮宫實实寧宁寶宝將将對对層层屬属師师帶带幾几弒弑張张強强後后從从復复惡恶態态慮虑憤愤應应懲惩懷怀懼惧懾慑戰战戲戏捨舍捲卷掃扫揚扬損损撫抚擁拥擇择擊击擋挡擔担據据攜携攤摊敵敌數数斂敛斬斩斷断於于時时曄晔會会東东楊杨槍枪樂乐標标機机橫横權权欽钦殘残氣气決决沒没涼凉淩凌淵渊減减測测湯汤準准滯滞滿满漢汉潛潜濟济濤涛災灾為为無无燒烧營营狀状獨独獲获獸兽獻献環环璽玺瓚瓒產产異异當当疊叠療疗發发盧卢礪砺祿禄禦御禪禅種种積积窮穷節节篤笃簡简籌筹糧粮約约紅红純纯紹绍結结給给統统經经綢绸維维綻绽緯纬練练縱纵繆缪繕缮繚缭繳缴續续羅罗義义習习肅肃膽胆臨临與与興兴舉举荊荆華华萬万蓋盖蔣蒋薦荐處处虛虚虜虏號号蟬蝉蠻蛮術术衝冲裝装襲袭見见規规視视觀观觸触計计討讨託托許许詠咏詡诩試试詩诗詭诡該该誅诛誘诱調调諂谄談谈論论諫谏諷讽諸诸謀谋謖谡護护變变豐丰負负貴贵賁贲賈贾賊贼賢贤趙赵踐践軍军輕轻轅辕轟轰辭辞迴回連连進进運运過过達达遙遥遜逊遞递遠远遲迟選选遺遗遼辽還还鄒邹鄧邓釋释銀银銳锐銷销鋒锋鋪铺錦锦錫锡鍾钟鎖锁鎮镇鐵铁鑄铸長长門门閉闭開开間间闊阔闕阙關关陣阵陰阴陳陈陸陆陽阳隊队隨随雙双難难雲云靜静韋韦韓韩韜韬響响頂顶順顺額额顏颜類类顧顾顯显風风飛飞飲饮養养餘余馬马馳驰騎骑騰腾驅驱驍骁體体鬥斗魯鲁鳳凤鴆鸩鴻鸿鷹鹰黃黄點点龍龙龐庞',TS={};for(let i=0;i<TS_P.length;i+=2)TS[TS_P[i]]=TS_P[i+1];
+const sNorm=x=>{let o='';for(const c of String(x||''))o+=TS[c]||c;return o};const sHas=(x,q)=>!q||sNorm(x).includes(sNorm(q));
 function acItems(inp,q){q=q.trim();
-  if(inp.dataset.ac==='all'){if(!q)return rcItems();const gs=G.filter(g=>g.name.includes(q)).sort((x,y)=>(y.name.startsWith(q)-x.name.startsWith(q))||(visG(y)-visG(x))||(y.star-x.star)).slice(0,8).map(g=>({v:g.name,sub:`武將・${g.camp}・${g.arm}兵`,k:'g',id:g.id,dim:!visG(g)}));
-    const ts=T.filter(t=>t.name.includes(q)||(t.owner||'').includes(q)).sort((x,y)=>(y.name.startsWith(q)-x.name.startsWith(q))||(visT(y)-visT(x))).slice(0,12).map(t=>({v:t.name,sub:`戰法・${t.quality}・${t.type}${t.owner?'・'+t.owner+'自帶':''}`,k:'t',id:t.id,dim:!visT(t)}));return[...gs,...ts]}
+  if(inp.dataset.ac==='all'){if(!q)return rcItems();const gs=G.filter(g=>sHas(g.name,q)).sort((x,y)=>(y.name.startsWith(q)-x.name.startsWith(q))||(visG(y)-visG(x))||(y.star-x.star)).slice(0,8).map(g=>({v:g.name,sub:`武將・${g.camp}・${g.arm}兵`,k:'g',id:g.id,dim:!visG(g)}));
+    const ts=T.filter(t=>sHas(t.name,q)||sHas(t.owner,q)).sort((x,y)=>(y.name.startsWith(q)-x.name.startsWith(q))||(visT(y)-visT(x))).slice(0,12).map(t=>({v:t.name,sub:`戰法・${t.quality}・${t.type}${t.owner?'・'+t.owner+'自帶':''}`,k:'t',id:t.id,dim:!visT(t)}));return[...gs,...ts]}
   if(inp.dataset.ac==='g'){const pk=inp._pk,f=pk?pk.filter():'';
-    return G.filter(g=>(!q||g.name.includes(q))&&(!f||(f[0]==='c'?g.camp===f.slice(2):f[0]==='a'?g.arm===f.slice(2):roles(g).includes(f.slice(2)))))
+    return G.filter(g=>sHas(g.name,q)&&(!f||(f[0]==='c'?g.camp===f.slice(2):f[0]==='a'?g.arm===f.slice(2):roles(g).includes(f.slice(2)))))
      .sort((x,y)=>(y.name.startsWith(q)-x.name.startsWith(q))||(ownG(y.id)-ownG(x.id))||(visG(y)-visG(x))||(y.star-x.star)||x.name.length-y.name.length).slice(0,40)
      .map(g=>({v:g.name,sub:`${g.camp}・${g.arm}兵${g.season?'・'+g.season:''}`,dim:!visG(g),own:ownG(g.id)}))}
-  return T.filter(t=>!q||t.name.includes(q)||(t.owner||'').includes(q))
+  return T.filter(t=>!q||sHas(t.name,q)||sHas(t.owner,q))
     .sort((x,y)=>(y.name.startsWith(q)-x.name.startsWith(q))||(ownT(y)-ownT(x))||((x.source==='self')-(y.source==='self'))||(visT(y)-visT(x))||x.name.length-y.name.length).slice(0,40)
     .map(t=>({v:t.name,sub:`${t.quality}・${t.type}・${t.attr}${t.source==='self'&&t.owner?'・'+t.owner+'自帶'+(isMir(t)?'，演武有鏡本':''):''}${t.season?'・'+t.season:''}`,dim:!visT(t),own:ownT(t)}))}
 function acShow(inp){AC.el=inp;AC.items=acItems(inp,inp.value);AC.idx=0;
@@ -1393,7 +1396,7 @@ function rank(){
   const tot=r=>r.avg(N,'dmg')+r.avg(N,'hl')+r.avg(N,'rd');
   rows.sort((a,b)=>b.avg(N,K3)-a.avg(N,K3)||tot(b)-tot(a));
   rows.forEach((r,i)=>r.rk=i+1);
-  const all=rows.length;if(q)rows=rows.filter(r=>(r.t.name+(r.t.owner||'')+r.t.desc).includes(q));const ownOnly=$('rkOwn').checked;if(ownOnly)rows=rows.filter(r=>ownT(r.t));
+  const all=rows.length;if(q)rows=rows.filter(r=>sHas(r.t.name+'\n'+(r.t.owner||'')+'\n'+r.t.desc,q));const ownOnly=$('rkOwn').checked;if(ownOnly)rows=rows.filter(r=>ownT(r.t));
   const v=x=>Math.round(x)+'%',cell=(d,h,r)=>[d?`<span class="dmgc">✕${v(d)}</span>`:'',h?`<span class="heal">✚${v(h)}</span>`:'',r?`<span class="blk">◈${v(r)}</span>`:''].filter(Boolean).join('<br>')||'<span class="note">—</span>';
   const lab={dmg:'傷害',hl:'治療',rd:'減傷'}[K3],cls={dmg:'dmgc',hl:'heal',rd:'blk'}[K3];
   const spark=x=>{const vs=x.S.map(o=>o[K3]),mx=Math.max(...vs);if(!mx)return'<span class="note">—</span>';
@@ -2202,7 +2205,7 @@ const CTL_RE=/混亂|繳械|技窮|震懾|嘲諷|虛弱|控制狀態/;
 function effOk(t,v){if(!v)return true;const d=t.desc||'';if(v==='dmg')return(t.segs||[]).length>0;if(v==='hl')return/恢復[^。；]{0,12}兵力|治療率/.test(d);if(v==='rd')return/受到(?:的)?(?:兵刃|謀略|主動戰法|追擊戰法)?(?:傷害)?降低|傷害降低/.test(d);if(v==='ctl')return CTL_RE.test(d);if(v.startsWith('s:'))return d.includes(v.slice(2));return true}
 function renderTactics(){
   const q=$('fQ').value.trim(),qu=$('fQual').value,ty=$('fType').value,at=$('fAttr').value,sr=$('fSrc').value,se=$('fSeason').value,showImg=$('fImg').checked;
-  const xs=T.filter(t=>visT(t)&&(!q||(t.name+(t.owner||'')+t.desc).includes(q))&&(!qu||t.quality===qu)&&(!ty||t.type===ty)&&(!at||t.attr===at)&&(!sr||(sr==='mirror'?isMir(t):srcOf(t)===sr))&&(!se||t.season===se)&&(!$('fOwn').checked||ownT(t))&&effOk(t,$('fEff').value));
+  const xs=T.filter(t=>visT(t)&&sHas(t.name+'\n'+(t.owner||'')+'\n'+t.desc,q)&&(!qu||t.quality===qu)&&(!ty||t.type===ty)&&(!at||t.attr===at)&&(!sr||(sr==='mirror'?isMir(t):srcOf(t)===sr))&&(!se||t.season===se)&&(!$('fOwn').checked||ownT(t))&&effOk(t,$('fEff').value));
   const so=$('fSort').value;if(so){const qv={橙:3,紫:2,藍:1};let key;
     if(so==='name'){const co=new Intl.Collator('zh-Hant-TW-u-co-stroke');xs.sort((a,b)=>co.compare(a.name,b.name))}
     else{if(so==='prob')key=t=>t.probMax??t.probMin??-1;else{const m=new Map(xs.map(t=>[t.id,tacSeries(t,ENV0)]));key=t=>{const r=m.get(t.id);return r?r.avg(8,so):0}}
@@ -2278,7 +2281,7 @@ function ownToggle(k,id){if(OWN[k][id])delete OWN[k][id];else OWN[k][id]=1;ownSa
 function renderGenerals(){
   const q=$('gQ').value.trim(),c=$('gCamp').value,a=$('gArm').value,s=$('gStar').value,r=$('gRole').value,se=$('gSeasonF').value,showImg=$('gImg').checked;
   const tn=id=>(tById(id)||{}).name||'';
-  let xs=G.filter(g=>visG(g)&&(!q||(g.name+tn(g.selfTactic)).includes(q))&&(!c||g.camp===c)&&(!a||g.arm===a)&&(!s||String(g.star)===s)&&(!r||roles(g).includes(r))&&(!se||g.season===se)&&(!$('gOwn').checked||ownG(g.id)));
+  let xs=G.filter(g=>visG(g)&&sHas(g.name+'\n'+tn(g.selfTactic),q)&&(!c||g.camp===c)&&(!a||g.arm===a)&&(!s||String(g.star)===s)&&(!r||roles(g).includes(r))&&(!se||g.season===se)&&(!$('gOwn').checked||ownG(g.id)));
   const GL=+$('gLv').value||50;const val=(g,k)=>['wu','zhi','tong','xian'].includes(k)?atLv(g,k,GL):k==='selfTactic'?tn(g.selfTactic):k==='role'?roles(g).join():g[k];
   xs.sort((x,y)=>{const A=val(x,gSort.k),B=val(y,gSort.k);return(typeof A==='number'||typeof B==='number'?((A??-1)-(B??-1)):String(A??'').localeCompare(String(B??'')))*gSort.d});
   $('gCount').textContent=`共 ${xs.length} 位`;$('gLvTxt').textContent=GL;{const v=gSort.k+':'+gSort.d,sel=$('gSortSel');if([...sel.options].some(o=>o.value===v))sel.value=v;else{let o=sel.querySelector('option[data-x]');if(!o){o=document.createElement('option');o.dataset.x=1;sel.appendChild(o)}o.value=v;o.textContent='依表格欄位';sel.value=v}}$('gOwnN').textContent=ownTxt('g');
