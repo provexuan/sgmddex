@@ -902,7 +902,8 @@ function detail0(x,ctx,CM){
    (P.isB?'':`<p class="note">守方智力 ${ctx.dZhi.toFixed(1)}、統率 ${ctx.dTong.toFixed(1)}（已含奪取與降低屬性）</p>`);
 }
 const CALC_IDS=['cMode','aEq','aHorse','dEq','dHorse','aEqWu','aEqZhi','aEqTong','aEqXian','aHsWu','aHsZhi','aHsTong','aHsXian','dEqWu','dEqZhi','dEqTong','dEqXian','dHsWu','dHsZhi','dHsTong','dHsXian','aCamp','dCamp','aTeam','aArmB','dArmB','aPtWu','aPtZhi','aPtTong','aPtXian','dPtWu','dPtZhi','dPtTong','dPtXian','aT2','aT3','aLv','dLv','tLv','aTroop','xInc','xCrit','xQm','dUp','dRed','xOther','tTgt'];
-function saveCalc(){try{const o={a:PA.id,d:PD.id};for(const k of CALC_IDS)o[k]=$(k).value;localStorage.setItem('sgmdCalc2',JSON.stringify(o))}catch(e){}}
+const CALC_CHK=['dGuard','aWeak','aYao','xCtrOff','stAuto','dFire','dFlood','dStorm','dFear','dStarve','dAttr','dNeg'];
+function saveCalc(){try{const o={a:PA.id,d:PD.id};for(const k of CALC_IDS)o[k]=$(k).value;for(const k of CALC_CHK)if($(k))o['c_'+k]=$(k).checked;localStorage.setItem('sgmdCalc2',JSON.stringify(o))}catch(e){}}
 function loadCalc(){try{return JSON.parse(localStorage.getItem('sgmdCalc2')||'null')}catch(e){return null}}
 
 
@@ -2458,7 +2459,7 @@ function initUI(){a11yLabels();toTopInit();ownLoad();try{if(matchMedia('(hover:h
   const sv=loadCalc()||{};
   PA=picker($('pk-a'),sv.a||'wj_guanyu',()=>{recPts(PA,'a');fillEq(PA,'a');calc()});PD=picker($('pk-d'),sv.d||'wj_caoren',()=>{recPts(PD,'d');fillEq(PD,'d');calc()});
   if(sv.aPtWu==null){recPts(PA,'a');recPts(PD,'d')}if(sv.aEqWu==null){fillEq(PA,'a');fillEq(PD,'d')}
-  for(const k of CALC_IDS)if(sv[k]!=null&&$(k))$(k).value=sv[k];
+  for(const k of CALC_IDS)if(sv[k]!=null&&$(k))$(k).value=sv[k];for(const k of CALC_CHK)if(typeof sv['c_'+k]==='boolean'&&$(k))$(k).checked=sv['c_'+k];
   deepFromUrl();fltLoad();fillTacticList();calc();rank();renderTactics();renderGenerals();renderK();renderExport();renderTerms();tmInit();btInit();gcLoad();gcRender();arLoad();arRender();$('tmQ').addEventListener('input',renderTerms);$('tmC').addEventListener('input',renderTerms);route();
   $('v-calc').addEventListener('change',e=>{if(e.target.dataset.stk!=null){EFFSTK[e.target.dataset.stk]=num(e.target.value,0);calc()}});
   $('v-calc').addEventListener('input',e=>{
