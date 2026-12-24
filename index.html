@@ -277,7 +277,7 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <!-- ===== 傷害試算 ===== -->
 <section class="view" id="v-battle">
 <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h2 style="margin:0">對戰試算</h2><div class="row" style="gap:6px"><button class="sm" id="btSwap" type="button">交換攻守</button><button class="sm" id="btShare" type="button">分享</button><button class="sm" id="btClear" type="button">清空</button></div></div>
-<div class="ar-add" id="btShareBox" hidden style="margin:0 0 10px"><input id="btShareUrl" type="text" readonly aria-label="對戰分享連結"><button class="sm" id="btShareCopy" type="button">複製連結</button></div>
+<div class="ar-add" id="btShareBox" hidden style="margin:0 0 10px"><input id="btShareUrl" type="text" readonly aria-label="對戰分享連結"><button class="sm" id="btShareCopy" type="button">複製連結</button><button class="sm" id="btShareTxt" type="button">複製文字</button></div>
 <div class="rp" id="btRep"></div>
 <details class="adv card" id="vsBox"><summary>以攻方隊伍對戰全部主流隊伍</summary><div id="vsMeta"><p class="note">以目前攻方的武將、戰法、韜略與加點，分別擔任攻方與守方，與每支主流隊伍各打一場，列出勝負與雙方剩餘兵力。</p><button type="button" class="pri" id="vsGo">開始對戰</button></div></details>
 <details class="adv card" id="metaBox"><summary>主流隊伍互打檢查（用來判斷試算準不準）</summary><div id="metaRR"><p class="note">按下開始後，每支主流隊伍會與其他隊伍各打一場，列出試算的勝場與社群評級，兩者差距越大代表試算越不準。</p><button type="button" id="metaGo">開始互打</button></div></details>
@@ -1615,6 +1615,10 @@ function btInit(){btLoad();btImportFromUrl();btInputs();$('vsGo').onclick=vsGoCl
   $('btShare').onclick=()=>{const u=SITE_URL+'?battle='+btEncode();$('btShareUrl').value=u;$('btShareBox').hidden=false;$('btShareUrl').select();
     const ok=()=>arToast('已複製對戰分享連結'),fail=()=>arToast('請手動複製上方連結');try{navigator.clipboard.writeText(u).then(ok,fail)}catch(e){fail()}};
   $('btShareCopy').onclick=()=>{const u=$('btShareUrl').value;$('btShareUrl').select();try{navigator.clipboard.writeText(u).then(()=>arToast('已複製對戰分享連結'),()=>{document.execCommand('copy');arToast('已複製對戰分享連結')})}catch(e){document.execCommand('copy');arToast('已複製對戰分享連結')}};
+  $('btShareTxt').onclick=()=>{const {R}=btSim(),left=[0,1].map(k=>R[k].filter(Boolean).reduce((a,r)=>a+r.left,0)),has=[0,1].map(k=>BT.sides[k].slots.some(x=>x.g));
+    const L=[];[0,1].forEach(k=>{const S=BT.sides[k],fk=fkOf(S.form),rw=rowsOf(fk)||'FBB';L.push(`${k?'敵方':'我方'}【${S.name||'未命名'}】${fk}・${num(S.lv,50)} 級`);S.slots.forEach((sl,i)=>{const g=G.find(x=>x.id===sl.g);if(!g)return;L.push(`${i+1}. ${rw[i]==='F'?'前排':'後排'} ${g.name}：${[(tById(g.selfTactic)||{}).name,sl.t2,sl.t3].filter(Boolean).join('、')}`)})});
+    if(has[0]&&has[1]){const win=left[1]<=0&&left[0]>0?'勝':left[0]<=0&&left[1]>0?'敗':left[0]>=left[1]?'優':'劣';L.push(`試算結果：${win}，剩餘兵力 我方 ${fmtN(left[0])}／敵方 ${fmtN(left[1])}`)}
+    L.push($('btShareUrl').value||SITE_URL+'?battle='+btEncode());const u=L.join('\n');try{navigator.clipboard.writeText(u).then(()=>arToast('已複製對戰文字'),()=>arToast('無法複製，請改用複製連結'))}catch(e){arToast('無法複製，請改用複製連結')}};
   $('btClear').onclick=()=>{BT=btBlank();btSave();btInputs();btRender()};
   btRender()}
 /* ---------- 戰法排行 ---------- */
