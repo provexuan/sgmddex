@@ -370,8 +370,8 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <label>陣形<select id="tmForm"></select></label>
 <div class="row tm-btns" style="align-items:end;gap:6px"><button class="sm" id="tmNew" type="button">新增</button><button class="sm" id="tmCopy" type="button">複製</button><button class="sm" id="tmDel" type="button">刪除</button><button class="sm" id="tmShare" type="button">分享</button></div>
 </div>
-<div class="row" style="gap:8px;margin:8px 0 0;align-items:center"><select id="tmMeta" style="width:auto;max-width:100%" aria-label="從主流隊伍建立新隊伍"><option value="">從主流隊伍建立新隊伍…</option></select><button class="sm" id="tmMC" type="button" aria-expanded="false">依持有清單比對主流隊伍</button><button class="sm" id="tmPow" type="button" aria-expanded="false">隊伍強度總覽</button><button class="sm" id="tmFm" type="button" aria-expanded="false">陣形建議</button></div>
-<div id="tmMCBox" hidden></div><div id="tmPowBox" hidden></div><div id="tmFmBox" hidden></div>
+<div class="row" style="gap:8px;margin:8px 0 0;align-items:center"><select id="tmMeta" style="width:auto;max-width:100%" aria-label="從主流隊伍建立新隊伍"><option value="">從主流隊伍建立新隊伍…</option></select><button class="sm" id="tmMC" type="button" aria-expanded="false">依持有清單比對主流隊伍</button><button class="sm" id="tmPow" type="button" aria-expanded="false">隊伍強度總覽</button><button class="sm" id="tmFm" type="button" aria-expanded="false">陣形建議</button><button class="sm" id="tmSw" type="button" aria-expanded="false">戰法替換建議</button></div>
+<div id="tmMCBox" hidden></div><div id="tmPowBox" hidden></div><div id="tmFmBox" hidden></div><div id="tmSwBox" hidden></div>
 <div class="ar-add" id="tmShareBox" hidden style="margin:8px 0 0"><input id="tmShareUrl" type="text" readonly aria-label="隊伍分享連結"><button class="sm" id="tmShareCopy" type="button">複製連結</button><button class="sm" id="tmShareTxt" type="button">複製文字</button></div>
 <p class="note" id="tmFormNote" style="margin:6px 0 0"></p><p class="note" style="margin:6px 0 0">拖曳卡片或按 ◀ ▶ 調整位置，陣形會依順序套用前後排。按「分享」可產生隊伍連結，別人開啟後會自動匯入成新隊伍；「複製文字」會連同武將與戰法清單一起複製，方便貼到通訊軟體。每位武將以 50 級、自動裝備馬匹與 10 級戰法估算，加點可選推薦、全加單一屬性或自訂分配；係數不含屬性與守方，作為隊伍強度的初步比較。</p>
 </div>
@@ -1609,6 +1609,28 @@ function vsMeta(){const M=SEED.meta||[],keep=BT,mine=JSON.parse(JSON.stringify(B
 function vsRecord(mine,skipName){const M=SEED.meta||[],keep=BT,lv=mine.lv||50,fight=(a,b)=>{BT={sides:[a,b]};const{R}=btSim();return[0,1].map(s=>R[s].filter(Boolean).reduce((x,r)=>x+r.left,0))};let wa=0,wd=0,n=0;
   try{for(const m of M){if(skipName&&m.name===skipName)continue;const op={name:m.name,form:m.form,lv,slots:m.slots};const a=fight(mine,op),d=fight(op,mine);n++;if(a[0]>a[1])wa++;if(d[1]>d[0])wd++}}finally{BT=keep}return{wa,wd,n}}
 
+
+/* 戰法替換建議：每位武將的第二、第三戰法逐一換成候選戰法，先以強度最高的 8 支主流隊伍快速篩選，再以全部主流隊伍驗證前幾名 */
+async function tmSwRun(){const box=$('tmSwBox'),t=TEAMS[TCUR],own=$('tmSwOwn')&&$('tmSwOwn').checked;
+  const foot=`<div class="row" style="align-items:center;gap:12px;margin:8px 0 0"><label class="chk"><input type="checkbox" id="tmSwOwn"${own?' checked':''}>只限已擁有的戰法</label><button type="button" class="sm" id="tmSwGo">重新試算</button></div>`;
+  if(!t.slots.some(x=>x.g)){box.innerHTML='<p class="note" style="margin:8px 0 0">目前隊伍尚未設定武將。</p>';return}
+  const rk=x=>parseFloat(String(x).replace(/[^0-9.]/g,''))||9,ALL=(SEED.meta||[]).filter(m=>m.name!==t.name),TOP=ALL.slice().sort((a,b)=>rk(a.tier)-rk(b.tier)).slice(0,8),keep=BT;
+  const used=new Set(t.slots.flatMap(sl=>{const g=G.find(x=>x.id===sl.g),st=g&&tById(g.selfTactic);return[st&&st.name,sl.t2,sl.t3]}).filter(Boolean));
+  const sc=x=>{const r=tacSeries(x,ENV0,10);return r.avg(8,'dmg')+r.avg(8,'hl')+r.avg(8,'rd')};
+  let C=T.filter(x=>visT(x)&&(x.source==='inherit'||x.source==='yanyi')&&!used.has(x.name)&&(!own||ownT(x)));if(!own)C=C.map(x=>({x,v:sc(x)})).sort((a,b)=>b.v-a.v).slice(0,40).map(o=>o.x);
+  if(!C.length){box.innerHTML=`<p class="note" style="margin:8px 0 0">${own?'尚未標記已擁有的戰法，或已擁有的戰法都已在隊伍中。':'沒有可替換的戰法。'}</p>`+foot;return}
+  const fight=(a,b)=>{BT={sides:[a,b]};const{R}=btSim();return[0,1].map(s=>R[s].filter(Boolean).reduce((x,r)=>x+r.left,0))};
+  const evalT=(slots,M)=>{const me={name:t.name,form:t.form,lv:50,slots};let w=0,mg=0;for(const m of M){const op={name:m.name,form:m.form,lv:50,slots:m.slots};const a=fight(me,op),d=fight(op,me);if(a[0]>a[1])w++;if(d[1]>d[0])w++;mg+=a[0]-a[1]+d[1]-d[0]}return{w,mg}};
+  const base=t.slots.map(sl=>JSON.parse(JSON.stringify(sl))),jobs=[];t.slots.forEach((sl,i)=>{if(sl.g)for(const k of['t2','t3'])for(const x of C)jobs.push({i,k,x})});
+  const res=[];let b0;try{b0=evalT(base,TOP);for(let n=0;n<jobs.length;n++){const j=jobs[n],ss=base.map(o=>({...o}));ss[j.i][j.k]=j.x.name;res.push({...j,...evalT(ss,TOP)});if(n%12===0){box.innerHTML=`<p class="note" style="margin:8px 0 0">計算中… ${Math.round(n/jobs.length*90)}%</p>`;BT=keep;await new Promise(r=>setTimeout(r,0))}}
+    res.sort((a,b)=>b.w-a.w||b.mg-a.mg);const top=[];for(const r of res){if(top.length>=6)break;if(!top.some(o=>o.i===r.i&&o.k===r.k&&o.x===r.x))top.push(r)}
+    BT=keep;box.innerHTML='<p class="note" style="margin:8px 0 0">計算中… 95%</p>';await new Promise(r=>setTimeout(r,0));
+    const bF=evalT(base,ALL);for(const r of top){const ss=base.map(o=>({...o}));ss[r.i][r.k]=r.x.name;Object.assign(r,{F:evalT(ss,ALL)})}top.sort((a,b)=>b.F.w-a.F.w||b.F.mg-a.F.mg);
+    const nm=i=>{const g=G.find(x=>x.id===t.slots[i].g);return g?g.name:''},kk=x=>Math.round(x/ALL.length).toLocaleString('zh-TW'),better=top.filter(r=>r.F.w>bF.w||(r.F.w===bF.w&&r.F.mg>bF.mg));
+    box.innerHTML=`<p class="note" style="margin:8px 0 6px">目前對 ${ALL.length} 支主流隊伍攻守 ${ALL.length*2} 場勝 ${bF.w} 場。共比較 ${C.length} 個候選戰法，${better.length?'以下替換可提升表現：':'沒有找到比目前更好的替換。'}</p>${better.length?`<div class="scroll"><table><thead><tr><th>武將</th><th>替換</th><th class="n">勝場</th><th class="n">平均兵力差</th><th></th></tr></thead><tbody>${better.map(r=>`<tr><td class="nw"><b>${esc(nm(r.i))}</b></td><td><span class="nwi">${esc(t.slots[r.i][r.k]||'（空）')}</span> → <span class="nwi"><button type="button" class="link" data-goto="${esc(r.x.id)}">${esc(r.x.name)}</button>${ownT(r.x)?' ★':''}</span></td><td class="n">${r.F.w}／${ALL.length*2}<br><span class="note">${r.F.w-bF.w>=0?'+':''}${r.F.w-bF.w}</span></td><td class="n">${(r.F.mg>=0?'+':'')+kk(r.F.mg)}<br><span class="note">${r.F.mg-bF.mg>=0?'+':''}${kk(r.F.mg-bF.mg)}</span></td><td><button type="button" class="sm" data-tmsw="${r.i}|${r.k}|${esc(r.x.name)}">套用</button></td></tr>`).join('')}</tbody></table></div>`:''}`+foot;
+    box.querySelectorAll('[data-tmsw]').forEach(b=>b.onclick=()=>{const [i,k,n]=b.dataset.tmsw.split('|'),T0=TEAMS[TCUR];T0.slots[+i][k]=n;tmSave();tmRenderSlots();arToast(nm(+i)+'的戰法已換成'+n);box.hidden=true;$('tmSw').setAttribute('aria-expanded','false')})}
+  finally{BT=keep}}
+document.addEventListener('click',e=>{const id=e.target&&e.target.id;if(id==='tmSw'){const b=$('tmSwBox');b.hidden=!b.hidden;$('tmSw').setAttribute('aria-expanded',String(!b.hidden));if(!b.hidden){b.innerHTML='<p class="note" style="margin:8px 0 0">計算中…</p>';setTimeout(tmSwRun,20)}}else if(id==='tmSwGo'){$('tmSwGo').disabled=true;setTimeout(tmSwRun,20)}});
 /* 隊伍頁陣形建議：以目前隊伍的 8 種陣形與站位，對全部主流隊伍攻守各打一場，依勝場與兵力差排序 */
 async function tmFmRun(){const box=$('tmFmBox'),t=TEAMS[TCUR],fix=!$('tmFmFix')||$('tmFmFix').checked;
   const head=`<div class="row" style="align-items:center;gap:12px;margin:8px 0 0"><label class="chk"><input type="checkbox" id="tmFmFix"${fix?' checked':''}>主將維持第一位</label><button type="button" class="sm" id="tmFmGo">重新試算</button></div>`;
