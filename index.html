@@ -17,6 +17,7 @@
 <link rel="preload" href="data/img.json" as="fetch" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
 <style>
+.g-radar{max-width:320px;margin:0 auto 10px}.g-radar svg{display:block;width:100%;height:auto}
 .rkd{font-size:11px;font-weight:700;margin-left:4px}.rkd.up{color:var(--green)}.rkd.dn{color:var(--red)}.rkd.nw{color:var(--gold)}
 /* VOICE: 軍師案頭的工具，冷靜、精確，像兵書的批註
    IDEA: 一方朱紅印信加上竹簡式的條列，結果數字像蓋在帛書上的印
@@ -2259,13 +2260,23 @@ let GCMP=[];
 function gcmpSync(){document.querySelectorAll('[data-gcmp]').forEach(b=>{const on=GCMP.includes(b.dataset.gcmp);b.classList.toggle('on',on);b.textContent=on?'✓ 比較':'比較'});const bar=$('gCmpBar');bar.hidden=!GCMP.length;
   bar.innerHTML=`<span class="note">武將比較 ${GCMP.length}／3</span>${GCMP.map(id=>`<span class="chip">${esc((G.find(g=>g.id===id)||{}).name||'')}<button class="ar-x" style="position:static;margin-left:4px" type="button" data-gcmpx="${esc(id)}" aria-label="移除">×</button></span>`).join('')}<button class="pri sm" type="button" id="gCmpGo"${GCMP.length<2?' disabled title="請至少選 2 名武將"':''}>開始比較</button><button class="sm" type="button" id="gCmpClr">清除</button>`}
 function gcmpToggle(id){const i=GCMP.indexOf(id);if(i>=0)GCMP.splice(i,1);else{if(GCMP.length>=3){arToast('最多比較 3 名武將');return}GCMP.push(id)}gcmpSync();if($('gCmpBox').innerHTML)gcmpRender()}
+/* 武將比較雷達圖：武力在上、智力在右、統率在下、先攻在左，刻度以比較對象的最高值為準 */
+function gRadar(gs,GL){const K=[['wu','武力'],['zhi','智力'],['tong','統率'],['xian','先攻']],C=['var(--blue)','var(--red)','var(--green)','var(--gold)'];
+  const vals=gs.map(g=>K.map(([k])=>atLv(g,k,GL)??0)),mx=Math.max(50,Math.ceil(Math.max(...vals.flat())/50)*50),R=92,cx=150,cy=120;
+  const pt=(i,v)=>{const a=-Math.PI/2+i*Math.PI/2,r=R*v/mx;return[(cx+r*Math.cos(a)).toFixed(1),(cy+r*Math.sin(a)).toFixed(1)]};
+  const ring=[.25,.5,.75,1].map(f=>`<polygon points="${K.map((_,i)=>pt(i,mx*f).join(',')).join(' ')}" fill="none" stroke="var(--line)" stroke-width="1"/>`).join('');
+  const ax=K.map((_,i)=>`<line x1="${cx}" y1="${cy}" x2="${pt(i,mx)[0]}" y2="${pt(i,mx)[1]}" stroke="var(--line)" stroke-width="1"/>`).join('');
+  const lb=[[cx,cy-R-8,'middle'],[cx+R+8,cy+4,'start'],[cx,cy+R+18,'middle'],[cx-R-8,cy+4,'end']].map(([x,y,a],i)=>`<text x="${x}" y="${y}" text-anchor="${a}" font-size="12" fill="var(--mute)">${K[i][1]}</text>`).join('');
+  const sh=vals.map((v,j)=>`<polygon points="${v.map((x,i)=>pt(i,x).join(',')).join(' ')}" fill="${C[j%4]}" fill-opacity=".14" stroke="${C[j%4]}" stroke-width="2"/>`).join('');
+  const lg=gs.map((g,j)=>`<span class="nwi" style="margin:0 8px"><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${C[j%4]};margin-right:4px;vertical-align:-1px"></i>${esc(g.name)}</span>`).join('');
+  return`<div class="g-radar"><svg viewBox="0 0 300 245" role="img" aria-label="四維比較雷達圖">${ring}${ax}${sh}${lb}<text x="${cx+4}" y="${cy-R+12}" font-size="10" fill="var(--mute)">${mx}</text></svg><div class="note" style="text-align:center">${lg}</div></div>`}
 function gcmpRender(){const gs=GCMP.map(id=>G.find(g=>g.id===id)).filter(Boolean);if(gs.length<2){$('gCmpBox').innerHTML='';return}
   const best=(v,i)=>{const m=Math.max(...v.filter(x=>x!=null));return v[i]!=null&&v[i]===m&&v.filter(x=>x===m).length<v.length?' class="best"':''};
   const GL=+$('gLv').value||50;const st=[['wu','武力'],['zhi','智力'],['tong','統率'],['xian','先攻']].map(([k,n])=>{const v=gs.map(g=>atLv(g,k,GL));return`<tr><th>${n}</th>${v.map((x,i)=>`<td${best(v,i)}>${x??'—'}</td>`).join('')}</tr>`}).join('');
   const sum=gs.map(g=>['wu','zhi','tong','xian'].reduce((a,k)=>a+(atLv(g,k,GL)??0),0));
   const gr=[['gWu','武'],['gZhi','智'],['gTong','統'],['gXian','先']];
   $('gCmpBox').innerHTML=`<div class="card cmp-card"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><b>武將比較<span class="note" style="font-weight:400;margin-left:8px">${GL} 級</span></b><button class="sm" type="button" id="gCmpClose">關閉</button></div>
-  <div class="scroll"><table class="cmp-t"><colgroup><col class="cmp-l">${gs.map(()=>'<col>').join('')}</colgroup><thead><tr><th></th>${gs.map(g=>`<th><button type="button" class="link" data-gotog="${esc(g.id)}">${esc(g.name)}</button> <span class="note">${g.star} 星</span></th>`).join('')}</tr></thead><tbody>
+  ${gRadar(gs,GL)}<div class="scroll"><table class="cmp-t"><colgroup><col class="cmp-l">${gs.map(()=>'<col>').join('')}</colgroup><thead><tr><th></th>${gs.map(g=>`<th><button type="button" class="link" data-gotog="${esc(g.id)}">${esc(g.name)}</button> <span class="note">${g.star} 星</span></th>`).join('')}</tr></thead><tbody>
   <tr><th>陣營・兵種</th>${gs.map(g=>`<td><span class="nwi">${esc(g.camp)}・${esc(g.arm)}兵</span>${g.season?' <span class="nwi">'+esc(g.season)+'</span>':''}</td>`).join('')}</tr>
   ${st}<tr><th>四維合計</th>${sum.map((x,i)=>`<td${best(sum,i)}>${x}</td>`).join('')}</tr>
   <tr><th>成長值</th>${gs.map(g=>`<td>${g.gWu==null?'—':gr.map(([k,n])=>'<span class="nwi">'+n+' '+(+g[k]).toFixed(2)+'</span>').join(' ')}</td>`).join('')}</tr>
