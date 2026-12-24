@@ -1564,7 +1564,7 @@ function btRender(){
    <tr><td class="heal">治療量</td><td class="n">${fmtN(a.h)}</td><td class="n">${fmtN(b.h)}</td></tr>
    <tr><td class="blk">減傷量</td><td class="n">${fmtN(a.k)}</td><td class="n">${fmtN(b.k)}</td></tr>
    <tr><td>剩餘兵力</td><td class="n">${fmtN(left[0])}</td><td class="n">${fmtN(left[1])}</td></tr></tbody></table>
-   <p class="note">依先攻高低輪流行動。${R.endRound?'預估第 '+R.endRound+' 回合分出勝負。':'8 回合結束未分勝負。'}逐回合以期望值計算，陣亡武將不再行動；控制效果與兵力減益未計入。✕ 傷害、✚ 治療、◈ 減傷；＊ 為發動率未載明，以 35% 估算。</p></div>
+   <p class="note">依先攻高低輪流行動。${R.endRound?'預估第 '+R.endRound+' 回合分出勝負。':'8 回合結束未分勝負。'}逐回合以期望值計算，陣亡武將不再行動；控制效果以每回合受控機率估算，兵力減益未計入。✕ 傷害、✚ 治療、◈ 減傷；＊ 為發動率未載明，以 35% 估算。</p></div>
   <div class="rp-team">${[0,1,2].map(i=>btCardHtml(1,B[1].team[i],R[1][i])).join('')}</div></div>${has[0]&&has[1]?'<div class="rp-hist">'+btHistSvg(R.hist)+'</div>':''}`;
 }
 function btSlotNote(sl){const og=G.find(x=>x.id===sl.g),mw=og&&[sl.t2,sl.t3].some(n=>n&&tByName(n)&&tByName(n).id===og.selfTactic)?'<p class="note txt-red" style="margin:4px 0 0">自帶戰法的鏡本不能裝回原武將，此欄在遊戲中無法成立</p>':'';return mw+btSlotNote0(sl)}
