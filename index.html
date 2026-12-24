@@ -370,8 +370,8 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <label>陣形<select id="tmForm"></select></label>
 <div class="row tm-btns" style="align-items:end;gap:6px"><button class="sm" id="tmNew" type="button">新增</button><button class="sm" id="tmCopy" type="button">複製</button><button class="sm" id="tmDel" type="button">刪除</button><button class="sm" id="tmShare" type="button">分享</button></div>
 </div>
-<div class="row" style="gap:8px;margin:8px 0 0;align-items:center"><select id="tmMeta" style="width:auto;max-width:100%" aria-label="從主流隊伍建立新隊伍"><option value="">從主流隊伍建立新隊伍…</option></select><button class="sm" id="tmMC" type="button" aria-expanded="false">依持有清單比對主流隊伍</button><button class="sm" id="tmPow" type="button" aria-expanded="false">隊伍強度總覽</button></div>
-<div id="tmMCBox" hidden></div><div id="tmPowBox" hidden></div>
+<div class="row" style="gap:8px;margin:8px 0 0;align-items:center"><select id="tmMeta" style="width:auto;max-width:100%" aria-label="從主流隊伍建立新隊伍"><option value="">從主流隊伍建立新隊伍…</option></select><button class="sm" id="tmMC" type="button" aria-expanded="false">依持有清單比對主流隊伍</button><button class="sm" id="tmPow" type="button" aria-expanded="false">隊伍強度總覽</button><button class="sm" id="tmFm" type="button" aria-expanded="false">陣形建議</button></div>
+<div id="tmMCBox" hidden></div><div id="tmPowBox" hidden></div><div id="tmFmBox" hidden></div>
 <div class="ar-add" id="tmShareBox" hidden style="margin:8px 0 0"><input id="tmShareUrl" type="text" readonly aria-label="隊伍分享連結"><button class="sm" id="tmShareCopy" type="button">複製連結</button><button class="sm" id="tmShareTxt" type="button">複製文字</button></div>
 <p class="note" id="tmFormNote" style="margin:6px 0 0"></p><p class="note" style="margin:6px 0 0">拖曳卡片或按 ◀ ▶ 調整位置，陣形會依順序套用前後排。按「分享」可產生隊伍連結，別人開啟後會自動匯入成新隊伍；「複製文字」會連同武將與戰法清單一起複製，方便貼到通訊軟體。每位武將以 50 級、自動裝備馬匹與 10 級戰法估算，加點可選推薦、全加單一屬性或自訂分配；係數不含屬性與守方，作為隊伍強度的初步比較。</p>
 </div>
@@ -1608,17 +1608,35 @@ function vsMeta(){const M=SEED.meta||[],keep=BT,mine=JSON.parse(JSON.stringify(B
   $('vsGo').onclick=vsGoClick}
 function vsRecord(mine,skipName){const M=SEED.meta||[],keep=BT,lv=mine.lv||50,fight=(a,b)=>{BT={sides:[a,b]};const{R}=btSim();return[0,1].map(s=>R[s].filter(Boolean).reduce((x,r)=>x+r.left,0))};let wa=0,wd=0,n=0;
   try{for(const m of M){if(skipName&&m.name===skipName)continue;const op={name:m.name,form:m.form,lv,slots:m.slots};const a=fight(mine,op),d=fight(op,mine);n++;if(a[0]>a[1])wa++;if(d[1]>d[0])wd++}}finally{BT=keep}return{wa,wd,n}}
+
+/* 隊伍頁陣形建議：以目前隊伍的 8 種陣形與站位，對全部主流隊伍攻守各打一場，依勝場與兵力差排序 */
+async function tmFmRun(){const box=$('tmFmBox'),t=TEAMS[TCUR],fix=!$('tmFmFix')||$('tmFmFix').checked;
+  const head=`<div class="row" style="align-items:center;gap:12px;margin:8px 0 0"><label class="chk"><input type="checkbox" id="tmFmFix"${fix?' checked':''}>主將維持第一位</label><button type="button" class="sm" id="tmFmGo">重新試算</button></div>`;
+  if(!t.slots.some(x=>x.g)){box.innerHTML='<p class="note" style="margin:8px 0 0">目前隊伍尚未設定武將。</p>';return}
+  const PM=fix?[[0,1,2],[0,2,1]]:[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]],M=(SEED.meta||[]).filter(m=>m.name!==t.name),keep=BT,rows=[],cur=fkOf(t.form),tot=Object.keys(FORM_DEF).reduce((a,fk)=>a+fmPerms(fk,PM).length,0);
+  const fight=(a,b)=>{BT={sides:[a,b]};const{R}=btSim();return[0,1].map(s=>R[s].filter(Boolean).reduce((x,r)=>x+r.left,0))};
+  try{for(const fk of Object.keys(FORM_DEF))for(const pm of fmPerms(fk,PM)){const me={name:t.name,form:fk,lv:50,slots:JSON.parse(JSON.stringify(pm.map(i=>t.slots[i])))};let w=0,mg=0;
+      for(const m of M){const op={name:m.name,form:m.form,lv:50,slots:m.slots};const a=fight(me,op),d=fight(op,me);if(a[0]>a[1])w++;if(d[1]>d[0])w++;mg+=a[0]-a[1]+d[1]-d[0]}
+      rows.push({fk,pm,w,mg});box.innerHTML=`<p class="note" style="margin:8px 0 0">計算中… ${rows.length}／${tot}</p>`;BT=keep;await new Promise(r=>setTimeout(r,0))}}finally{BT=keep}
+  rows.sort((a,b)=>b.w-a.w||b.mg-a.mg);const isCur=r=>r.fk===cur&&r.pm.join()==='0,1,2',base=rows.find(isCur),shown=rows.slice(0,8);if(base&&!shown.includes(base))shown.push(base);
+  const nm=i=>{const g=G.find(x=>x.id===t.slots[i].g);return g?g.name:'（空）'},k=x=>Math.round(x/M.length).toLocaleString('zh-TW');
+  box.innerHTML=`<p class="note" style="margin:8px 0 6px">對 ${M.length} 支主流隊伍攻守各打一場（共 ${M.length*2} 場），試算 ${rows.length} 種組合。</p><div class="scroll"><table><thead><tr><th>陣形</th><th>站位</th><th class="n">勝場</th><th class="n">平均兵力差</th><th></th></tr></thead><tbody>${shown.map(r=>{const rw=rowsOf(r.fk)||'';return`<tr${isCur(r)?' class="on"':''}><td class="nw"><b>${esc(r.fk)}</b>${isCur(r)?' <span class="note">目前</span>':''}${!isCur(r)&&base&&rows.indexOf(base)>=8&&r===base?'':''}</td><td>${r.pm.map((i,j)=>`<span class="nwi">${esc(nm(i))}（${rw[j]==='F'?'前':'後'}）</span>`).join('、')}</td><td class="n">${r.w}／${M.length*2}${!isCur(r)&&base?`<br><span class="note">${r.w-base.w>=0?'+':''}${r.w-base.w}</span>`:''}</td><td class="n">${(r.mg>=0?'+':'')+k(r.mg)}</td><td>${isCur(r)?'':`<button type="button" class="sm" data-tmfm="${esc(r.fk)}|${r.pm.join('')}">套用</button>`}</td></tr>`}).join('')}</tbody></table></div>`+head;
+  box.querySelectorAll('[data-tmfm]').forEach(b=>b.onclick=()=>{const [fk,pm]=b.dataset.tmfm.split('|'),T0=TEAMS[TCUR];T0.form=fk;T0.slots=[...pm].map(i=>T0.slots[+i]);tmNorm();tmSave();tmRenderSlots();arToast('隊伍已改為'+fk+(pm!=='012'?'並調整站位':''));box.hidden=true;$('tmFm').setAttribute('aria-expanded','false')})}
+document.addEventListener('click',e=>{const id=e.target&&e.target.id;if(id==='tmFm'){const b=$('tmFmBox');b.hidden=!b.hidden;$('tmFm').setAttribute('aria-expanded',String(!b.hidden));if(!b.hidden){b.innerHTML='<p class="note" style="margin:8px 0 0">計算中…</p>';setTimeout(tmFmRun,20)}}else if(id==='tmFmGo'){$('tmFmGo').disabled=true;setTimeout(tmFmRun,20)}});
 function tmPowRender(){const box=$('tmPowBox');const ts=TEAMS.map((t,i)=>({t,i})).filter(x=>x.t.slots.some(sl=>sl.g));
   if(!ts.length){box.innerHTML='<p class="note" style="margin:8px 0 0">目前沒有已設定武將的隊伍。</p>';return}
   const rows=ts.map(({t,i})=>{const r=vsRecord({name:t.name,form:t.form,lv:50,slots:JSON.parse(JSON.stringify(t.slots))},(SEED.meta||[]).some(m=>m.name===t.name)?t.name:null);return{t,i,...r,sum:r.wa+r.wd}}).sort((a,b)=>b.sum-a.sum);
   box.innerHTML=`<p class="note" style="margin:8px 0 6px">每支隊伍以 50 級分別擔任攻方與守方，與每支主流隊伍各打一場；與隊伍同名的主流隊伍不列入。</p><div class="scroll"><table class="stack pow-t"><thead><tr><th>隊伍</th><th>武將</th><th class="n">擔任攻方勝場</th><th class="n">擔任守方勝場</th><th class="n">合計</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td class="nw"><b>${esc(r.t.name)}</b></td><td>${esc(r.t.slots.map(sl=>(G.find(g=>g.id===sl.g)||{}).name||'—').join('、'))}</td><td class="n">${r.wa}／${r.n}</td><td class="n">${r.wd}／${r.n}</td><td class="n"><b>${r.sum}</b></td><td class="nw"><button class="sm" type="button" data-powsel="${r.i}">切換到此隊</button></td></tr>`).join('')}</tbody></table></div>`}
 
 /* 最佳陣形建議：只換我方陣形，其餘不變，比較剩餘兵力差距 */
+/* 同一排內的位置效果相同，交換同排武將視為同一種站位 */
+const fmKey=(fk,pm)=>{const rw=rowsOf(fk)||'FBB',f=[],b=[];pm.forEach((x,j)=>(rw[j]==='F'?f:b).push(x));return fk+':'+f.sort().join('')+'/'+b.sort().join('')};
+const fmPerms=(fk,PM)=>{const seen=new Set();return PM.filter(pm=>{const k=fmKey(fk,pm);if(seen.has(k))return false;seen.add(k);return true})};
 function fmRun(){const keep=BT,me=BT.sides[0],op=BT.sides[1],cur=fkOf(me.form),fix=!$('fmFix')||$('fmFix').checked;
   const again='<div class="row" style="align-items:center;gap:12px;margin:8px 0 0"><label class="chk"><input type="checkbox" id="fmFix"'+(fix?' checked':'')+'>主將維持第一位</label><button type="button" class="sm" id="fmGo">重新試算</button></div>';
   if(!me.slots.some(x=>x.g)||!op.slots.some(x=>x.g)){$('fmRes').innerHTML='<p class="note">請先設定雙方武將。</p>'+again;return}
   const PM=fix?[[0,1,2],[0,2,1]]:[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
-  const rows=[];try{for(const fk of Object.keys(FORM_DEF))for(const pm of PM){BT={sides:[{...me,form:fk,slots:pm.map(i=>me.slots[i])},op]};const{R}=btSim();const l=[0,1].map(s=>R[s].filter(Boolean).reduce((x,r)=>x+r.left,0));rows.push({fk,pm,l,df:l[0]-l[1]})}}finally{BT=keep}
+  const rows=[];try{for(const fk of Object.keys(FORM_DEF))for(const pm of fmPerms(fk,PM)){BT={sides:[{...me,form:fk,slots:pm.map(i=>me.slots[i])},op]};const{R}=btSim();const l=[0,1].map(s=>R[s].filter(Boolean).reduce((x,r)=>x+r.left,0));rows.push({fk,pm,l,df:l[0]-l[1]})}}finally{BT=keep}
   rows.sort((a,b)=>b.df-a.df);const k=x=>Math.round(x).toLocaleString('zh-TW'),res=l=>l[1]<=0&&l[0]>0?'<span class="mc-ok">勝</span>':l[0]<=0&&l[1]>0?'<span class="txt-red">敗</span>':l[0]>=l[1]?'優':'劣';
   const isCur=r=>r.fk===cur&&r.pm.join()==='0,1,2',base=rows.find(isCur);
   const shown=rows.slice(0,8);if(base&&!shown.includes(base))shown.push(base);
