@@ -17,6 +17,7 @@
 <link rel="preload" href="data/img.json" as="fetch" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
 <style>
+.rkd{font-size:11px;font-weight:700;margin-left:4px}.rkd.up{color:var(--green)}.rkd.dn{color:var(--red)}.rkd.nw{color:var(--gold)}
 /* VOICE: 軍師案頭的工具，冷靜、精確，像兵書的批註
    IDEA: 一方朱紅印信加上竹簡式的條列，結果數字像蓋在帛書上的印
    PICTURE: 試算結果大數字與三個戰法的傷害條，佔首屏右半
@@ -1385,6 +1386,8 @@ function tacSeries(t,env,LV=10){const dummy={wu:1,zhi:0},o=tacTL(t,env,{solo:tru
   const S=R8.map((rd,k)=>({dmg:segC.reduce((a,c,i)=>a+c*o.segW[i][k],0)+dotC*o.dotW[k],hl:heal*o.healW[k],rd:reds.reduce((a,c)=>a+(rd<=c.first?c.v*100*c.n*c.up:0),0)}));
   const avg=(N,k)=>S.slice(0,N).reduce((a,x)=>a+x[k],0)/N;
   const segs=segC.filter(c=>c>0),wMax=Math.max(0,...o.segW.flat());return{t,p:['指揮','被動'].includes(t.type)&&!o.tp&&wMax>0&&wMax<1?wMax*100:probAt(t,10),est:o.est,trig:o.tp!=null,dep:o.dep,note:o.note,cast,segs,heal,redOne:reds.reduce((a,c)=>a+c.v*100*c.n,0),avg,S}}
+/* 戰法排行名次變化：與上一個不同的排名設定比較 */
+let RK_LAST=null,RK_CMP=null;
 function rank(){
   const q=$('rkQ').value.trim(),ty=$('rkT2').value,f=$('rkF').value,sr=$('rkSrc').value,qu=$('rkQu').value,by=$('rkS').value,N=+$('rkN').value,showImg=$('rkImg').checked;
   const NS=[...new Set([...document.querySelectorAll('.rkNs:checked')].map(x=>+x.value).concat([N]))].sort((a,b)=>a-b);
@@ -1396,15 +1399,16 @@ function rank(){
   const tot=r=>r.avg(N,'dmg')+r.avg(N,'hl')+r.avg(N,'rd');
   rows.sort((a,b)=>b.avg(N,K3)-a.avg(N,K3)||tot(b)-tot(a));
   rows.forEach((r,i)=>r.rk=i+1);
+  {const sig=[ty,f,sr,qu,by,N,RLV,VIS.season,VIS.bp].join('|');if(!RK_LAST||RK_LAST.sig!==sig){if(RK_LAST)RK_CMP=RK_LAST;const m={};rows.forEach(r=>m[r.t.id]=r.rk);RK_LAST={sig,m}}}
   const all=rows.length;if(q)rows=rows.filter(r=>sHas(r.t.name+'\n'+(r.t.owner||'')+'\n'+r.t.desc,q));const ownOnly=$('rkOwn').checked;if(ownOnly)rows=rows.filter(r=>ownT(r.t));
   const v=x=>Math.round(x)+'%',cell=(d,h,r)=>[d?`<span class="dmgc">✕${v(d)}</span>`:'',h?`<span class="heal">✚${v(h)}</span>`:'',r?`<span class="blk">◈${v(r)}</span>`:''].filter(Boolean).join('<br>')||'<span class="note">—</span>';
   const lab={dmg:'傷害',hl:'治療',rd:'減傷'}[K3],cls={dmg:'dmgc',hl:'heal',rd:'blk'}[K3];
   const spark=x=>{const vs=x.S.map(o=>o[K3]),mx=Math.max(...vs);if(!mx)return'<span class="note">—</span>';
     return`<span class="spk">${vs.map((y,k)=>`<i class="${cls}${k<N?'':' off'}" style="height:${Math.max(2,Math.round(y/mx*26))}px" title="第 ${k+1} 回合：${Math.round(y)}%"></i>`).join('')}</span>`};
-  $('rkCount').textContent=q||ownOnly?`符合 ${rows.length} 筆（共 ${all} 筆）`:`共 ${all} 筆`;
+  $('rkCount').textContent=(q||ownOnly?`符合 ${rows.length} 筆（共 ${all} 筆）`:`共 ${all} 筆`)+(RK_CMP?'｜▲▼ 為與上一個設定相比的名次變化':'');
   $('rkT').innerHTML=`<thead><tr><th>排名</th>${showImg?'<th></th>':''}<th>戰法</th><th>類型</th><th class="n">發動率</th><th class="n">每次發動</th>${NS.map(n=>`<th class="n${n===N?' on':''}">前 ${n} 回合</th>`).join('')}<th>逐回合${lab}（第 1–8 回合）</th></tr></thead><tbody>`+
-   rows.slice(0,300).map(x=>{const im=showImg&&img(x.t.id);const each=x.segs.length>1&&new Set(x.segs.map(Math.round)).size>1?x.segs.map(v).join('／'):'';
-    return`<tr><td>${x.rk}</td>${showImg?`<td>${im?`<img class="ava" alt="" loading="lazy" decoding="async" src="${esc(im)}">`:''}</td>`:''}<td><span class="nwi">${ownBtnT(x.t)}<button class="link" data-goto="${esc(x.t.id)}">${esc(x.t.name)}</button></span>${x.t.owner?' <span class="note">'+esc(x.t.owner)+'</span>':''}${x.t.prep?' <span class="note">準備</span>':''}${x.note?'<br><span class="note">'+esc(x.note)+'</span>':''}</td><td class="nw">${esc(x.t.type)}・${esc(x.t.attr)}</td><td class="n">${x.dep?'依隊伍':x.trig?'事件觸發':x.p==null?'未載明'+(x.est?'＊':''):x.p.toFixed(1)+'%'}</td><td class="n">${each?`<span class="dmgc">✕${each}</span>${x.heal||x.redOne?'<br>'+cell(0,x.heal,x.redOne):''}`:cell(x.cast,x.heal,x.redOne)}</td>${NS.map(n=>`<td class="n${n===N?' on':''}">${cell(x.avg(n,'dmg'),x.avg(n,'hl'),x.avg(n,'rd'))}</td>`).join('')}<td data-l="逐回合${lab}">${spark(x)}</td></tr>`}).join('')+'</tbody>';
+   rows.slice(0,300).map(x=>{const im=showImg&&img(x.t.id);const pv=RK_CMP&&RK_CMP.m[x.t.id],dl=!RK_CMP?'':pv==null?'<span class="rkd nw" title="上一個設定未列入">新</span>':pv>x.rk?`<span class="rkd up" title="上一個設定第 ${pv} 名">▲${pv-x.rk}</span>`:pv<x.rk?`<span class="rkd dn" title="上一個設定第 ${pv} 名">▼${x.rk-pv}</span>`:'';const each=x.segs.length>1&&new Set(x.segs.map(Math.round)).size>1?x.segs.map(v).join('／'):'';
+    return`<tr><td class="nw">${x.rk}${dl}</td>${showImg?`<td>${im?`<img class="ava" alt="" loading="lazy" decoding="async" src="${esc(im)}">`:''}</td>`:''}<td><span class="nwi">${ownBtnT(x.t)}<button class="link" data-goto="${esc(x.t.id)}">${esc(x.t.name)}</button></span>${x.t.owner?' <span class="note">'+esc(x.t.owner)+'</span>':''}${x.t.prep?' <span class="note">準備</span>':''}${x.note?'<br><span class="note">'+esc(x.note)+'</span>':''}</td><td class="nw">${esc(x.t.type)}・${esc(x.t.attr)}</td><td class="n">${x.dep?'依隊伍':x.trig?'事件觸發':x.p==null?'未載明'+(x.est?'＊':''):x.p.toFixed(1)+'%'}</td><td class="n">${each?`<span class="dmgc">✕${each}</span>${x.heal||x.redOne?'<br>'+cell(0,x.heal,x.redOne):''}`:cell(x.cast,x.heal,x.redOne)}</td>${NS.map(n=>`<td class="n${n===N?' on':''}">${cell(x.avg(n,'dmg'),x.avg(n,'hl'),x.avg(n,'rd'))}</td>`).join('')}<td data-l="逐回合${lab}">${spark(x)}</td></tr>`}).join('')+'</tbody>';
 }
 /* 對戰試算的韜略：與「隊伍」頁相同的規則，套用到每位武將（未收錄效果的韜略只顯示名稱） */
 function btTlAdd(S,gs,lv,campB){const add=S.slots.map(()=>({}));const RW=rowsOf(S.form),rowAt=i=>RW?(RW[i]==='F'?'front':'back'):'';
