@@ -1108,14 +1108,14 @@ function tmCalc(){
 const SITE_URL='https://provexuan.github.io/sgmddex/';
 const b64e=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const b64d=s=>decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))));
-function tmEncode(tm){return b64e(JSON.stringify({v:1,n:tm.name,f:tm.form,s:tm.slots.map(sl=>[sl.g||'',sl.t2||'',sl.t3||'',sl.eq||'auto',sl.hs||'auto',sl.pt||'',(sl.tl||[]).map(x=>[x.k||'',x.q||'善本']),(sl.fx||[]).filter(Boolean)])}))}
+function tmEncode(tm){return b64e(JSON.stringify({v:1,n:tm.name,f:tm.form,s:tm.slots.map(sl=>[sl.g||'',sl.t2||'',sl.t3||'',sl.eq||'auto',sl.hs||'auto',sl.pt||'',(sl.tl||[]).map(x=>[x.k||'',x.q||'善本']),(sl.fx||[]).filter(Boolean),(sl.tln||[]).filter(x=>typeof x==='string')])}))}
 function tmDecode(code){const o=JSON.parse(b64d(code));if(!o||o.v!==1||!Array.isArray(o.s))throw new Error('bad');
   const t=newTeam(String(o.n||'分享的隊伍').slice(0,40));if(o.f&&FORMS[fkOf(o.f)])t.form=o.f;
   t.slots=[0,1,2].map(i=>{const a=o.s[i]||[],sl=blankSlot(i),g=G.find(x=>x.id===a[0]);if(g)sl.g=g.id;for(const [j,k] of [[1,'t2'],[2,'t3']])if(a[j]&&tByName(a[j]))sl[k]=String(a[j]);
     if(['auto','武統','武先','智統','智先',''].includes(a[3]))sl.eq=a[3];if(['auto','武統','武先','智統','智先',''].includes(a[4]))sl.hs=a[4];
     if(a[5]&&typeof a[5]==='object'){const o2={};for(const [k] of PTK)o2[k]=Math.max(0,Math.min(50,Math.round(+a[5][k]||0)));sl.pt=o2}else if(['武','智','統','先'].includes(a[5]))sl.pt=a[5];
     if(Array.isArray(a[6]))sl.tl=[0,1,2].map(j=>{const x=a[6][j]||[];return{k:TL[x[0]]?x[0]:'',q:TLQ[x[1]]?x[1]:'善本'}});
-    if(Array.isArray(a[7]))sl.fx=a[7].filter(n=>typeof n==='string'&&FXT[n]);return sl});return t}
+    if(Array.isArray(a[7]))sl.fx=a[7].filter(n=>typeof n==='string'&&FXT[n]);if(Array.isArray(a[8]))sl.tln=a[8].filter(n=>typeof n==='string').slice(0,3).map(n=>n.slice(0,20));return sl});return t}
 function btEncode(){return b64e(JSON.stringify({v:1,lv:BT.sides.map(S=>S.lv||50),b:BT.sides.map(S=>tmEncode({name:S.name||'',form:S.form,slots:S.slots})),tl:BT.sides.map(S=>S.slots.map(sl=>sl.lv&&Object.keys(sl.lv).length?sl.lv:0))}))}
 function btImportFromUrl(){let code=null;try{code=new URLSearchParams(location.search).get('battle')}catch(e){}if(!code)return;
   try{const o=JSON.parse(b64d(code));if(!o||o.v!==1||!Array.isArray(o.b)||o.b.length!==2)throw 0;const lvOf=i=>{const v=Math.round(+(Array.isArray(o.lv)?o.lv[i]:o.lv));return v>=1&&v<=50?v:50};
