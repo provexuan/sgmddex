@@ -1180,7 +1180,7 @@ function tmInit(){tmLoad();tmImportFromUrl();
 const BT_KEY='sgmdBattle';
 let BT=null,BPK=[[],[]];
 const btBlank=()=>({sides:[0,1].map(s=>({name:s?'敵方':'我方',form:DEF_FORM,lv:50,slots:[0,1,2].map(()=>({g:'',t2:'',t3:''}))}))});
-function btLoad(){try{BT=JSON.parse(localStorage.getItem(BT_KEY)||'null')}catch(e){BT=null}if(!BT||!BT.sides)BT=btBlank();for(const S of BT.sides)if(S&&S.name)S.name=S.name.replace('郝汉弓','郝漢弓')}
+function btLoad(){try{BT=JSON.parse(localStorage.getItem(BT_KEY)||'null')}catch(e){BT=null}if(!BT||!Array.isArray(BT.sides)||BT.sides.length!==2||!BT.sides.every(S=>S&&Array.isArray(S.slots)))BT=btBlank();for(const S of BT.sides)if(S&&S.name)S.name=S.name.replace('郝汉弓','郝漢弓')}
 function btSave(){if(window.__bkLock)return;try{localStorage.setItem(BT_KEY,JSON.stringify(BT))}catch(e){}}
 const fmtN=v=>Math.round(v).toLocaleString('en-US');
 /* 從同隊戰法描述找出「受到傷害降低」來源：範圍、數值、持續比例 */
@@ -2351,15 +2351,16 @@ function renderExport(){const u={teams:TEAMS};for(const k in BK_LS){const v=bkRa
   $('exT').value=JSON.stringify({app:'sgmd',v:2,exported:new Date().toISOString(),overrides:OV,constants:K,own:OWN,user:u})}
 function tmIsBlank(){return TEAMS.length===1&&TEAMS[0].slots.every(sl=>!sl.g&&!sl.t2&&!sl.t3)}
 async function bkImport(o){const on=new Set([...document.querySelectorAll('#imOpts input:checked')].map(x=>x.value));const done=[];let reload=false;
-  for(const k of['tactics','generals'])for(const id in (o.overrides[k]||{}))await save(k,id,o.overrides[k][id]);
-  if(o.constants){K={...DEFK,...o.constants};await saveK()}
+  const bad=[];const okBt=b=>b&&Array.isArray(b.sides)&&b.sides.length===2&&b.sides.every(S=>S&&Array.isArray(S.slots));
+  for(const k of['tactics','generals']){const ov=o.overrides[k];if(!ov||typeof ov!=='object')continue;let nb=0;for(const id in ov){const r=ov[id];if(r&&typeof r==='object'&&!Array.isArray(r))await save(k,id,r);else nb++}if(nb)bad.push(`${nb} 筆自訂${k==='tactics'?'戰法':'武將'}`)}
+  if(o.constants&&typeof o.constants==='object'){const c={};for(const k in o.constants)if(k in DEFK&&typeof o.constants[k]===typeof DEFK[k])c[k]=o.constants[k];K={...DEFK,...c};await saveK()}
   if(on.has('own')&&o.own&&o.own.g&&o.own.t){Object.assign(OWN.g,o.own.g);Object.assign(OWN.t,o.own.t);ownSave();done.push('持有清單')}
   const u=o.user||{};
-  if(on.has('teams')&&Array.isArray(u.teams)&&u.teams.length){const add=JSON.parse(JSON.stringify(u.teams)).filter(t=>t&&Array.isArray(t.slots));
+  if(on.has('teams')&&Array.isArray(u.teams)&&u.teams.length){const add=JSON.parse(JSON.stringify(u.teams)).filter(t=>t&&typeof t==='object'&&Array.isArray(t.slots)).map(t=>{t.name=String(t.name||'匯入的隊伍').slice(0,40);t.slots=[0,1,2].map(i=>t.slots[i]&&typeof t.slots[i]==='object'?t.slots[i]:blankSlot(i));return t});if(add.length<u.teams.length)bad.push(`${u.teams.length-add.length} 支隊伍`);
     if(add.length){TEAMS=tmIsBlank()?add:TEAMS.concat(add);tmNorm();TCUR=0;await tmSave();done.push(`隊伍 ${add.length} 支`);reload=true}}
-  for(const[k,n]of[['battle','對戰設定'],['arena','配將助手進度'],['gacha','抽卡紀錄']])if(on.has(k)&&u[k]){try{localStorage.setItem(BK_LS[k],JSON.stringify(u[k]));done.push(n);reload=true}catch(e){}}
+  for(const[k,n]of[['battle','對戰設定'],['arena','配將助手進度'],['gacha','抽卡紀錄']])if(on.has(k)&&u[k]){if(typeof u[k]!=='object'||(k==='battle'&&!okBt(u[k]))){bad.push(n);continue}try{localStorage.setItem(BK_LS[k],JSON.stringify(u[k]));done.push(n);reload=true}catch(e){}}
   if(on.has('calc')&&(u.calc||u.vis)){try{if(u.calc)localStorage.setItem(BK_LS.calc,JSON.stringify(u.calc));if(u.vis)localStorage.setItem(BK_LS.vis,JSON.stringify(u.vis));done.push('試算與顯示設定');reload=true}catch(e){}}
-  return{done,reload}}
+  return{done,reload,bad}}
 function refreshAll(){PA.fill();PD.fill();fillTacticList();calc();rank();renderTactics();renderGenerals();renderK();renderExport();setStatus()}
 function onVis(){VIS={season:num($('gSeason').value,14),bp:$('gBP').checked};try{localStorage.setItem('sgmdVis',JSON.stringify(VIS))}catch(e){}
   PA.fill();PD.fill();fillTacticList();renderTactics();renderGenerals();rank()}
@@ -2514,7 +2515,7 @@ function initUI(){a11yLabels();toTopInit();ownLoad();try{if(matchMedia('(hover:h
   $('kReset').onclick=async()=>{K={...DEFK};await saveK();renderK();calc();rank();$('kMsg').textContent='已還原預設值。'};
   $('exCopy').onclick=async()=>{renderExport();try{await navigator.clipboard.writeText($('exT').value);$('exMsg').textContent='已複製。'}catch(e){$('exT').select();$('exMsg').textContent='請手動選取後複製。'}};
   $('imDo').onclick=async()=>{let o;try{o=JSON.parse($('imT').value);if(o.app!=='sgmd'||!o.overrides)throw 0}catch(e){$('imMsg').textContent='內容格式不正確，請貼上本工具匯出的資料。';return}
-    const r=await bkImport(o);if(r.reload)window.__bkLock=true;else refreshAll();$('imMsg').textContent='匯入完成：自訂資料'+(r.done.length?'、'+r.done.join('、'):'')+(r.reload?'，頁面即將重新整理。':'。');
+    const r=await bkImport(o);if(r.reload)window.__bkLock=true;else refreshAll();$('imMsg').textContent='匯入完成：自訂資料'+(r.done.length?'、'+r.done.join('、'):'')+(r.bad.length?'。以下內容格式不正確，已略過：'+r.bad.join('、'):'')+(r.reload?'，頁面即將重新整理。':'。');
     if(r.reload)setTimeout(()=>location.reload(),1200)};
   $('imFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>5e6){$('imMsg').textContent='檔案過大，請確認是本工具的備份檔。';return}$('imT').value=await f.text();$('imMsg').textContent='已讀取 '+f.name+'，確認選項後按「匯入」。';e.target.value=''};
   $('exDl').onclick=async()=>{renderExport();const fn='sgmd-backup-'+new Date().toISOString().slice(0,10)+'.json';
