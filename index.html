@@ -842,6 +842,7 @@ const recastP=t=>{const m=String(t&&t.desc||'').match(/有(?:\d+(?:\.\d+)?%→)?
 function tongAtk(m,t,team){const st=m.st;if(!t||t===NORMAL)return st;
   if(t.name==='僭號天子'){const tg=Math.max(...team.filter(Boolean).map(x=>x.st.tong));return{...st,wu:Math.max(st.wu,tg)}}
   if(t.name==='剛烈'||t.name==='兵動若神')return st.tong>st.wu?{...st,wu:(st.wu+st.tong)/2}:st;
+  if(t.name==='雄護南疆'){/* 由我軍武力最高單體造成 */const w=Math.max(...team.filter(Boolean).map(x=>x.st.wu));return{...st,wu:w}}
   return st}
 function tacticDmg(t,lv,ctx,opt={}){
   let cast=0,first=null,rows=[];
@@ -1464,6 +1465,11 @@ function btSim(){
   /* 第二輪：用對方實際的事件觸發次數（如龍膽、草船借箭）重新估算受擊次數，再算一次觸發 */
   for(let pass=0;pass<2;pass++){ENVS=[0,1].map(s=>teamEnv(B[s].team,B[1-s].team,B[s].hw,MTS[1-s]));MTS=[0,1].map(s=>B[s].team.map((m,i)=>m?memberTrig(m.tacs,ENVS[s][i]):null))}
   for(const s of [0,1]){B[s].reds=redSources(B[s].team,ENVS[s]);B[s].team.forEach(m=>{if(!m)return;if(m.jm.redB)B[s].reds.push({src:-1,t:null,kind:'兵刃',to:m.i,v:m.jm.redB/100});if(m.jm.redM)B[s].reds.push({src:-1,t:null,kind:'謀略',to:m.i,v:m.jm.redM/100})});
+    /* 權御九錫：戰鬥開始時奪取敵軍隨機兩人的受到傷害降低效果（受智力影響）：被奪者受到傷害提升，曹丕自身獲得疊加的減傷。
+       戰報實測曹丕智力 275 時：敵方兩人受到傷害各 +17%，曹丕自身減傷 16.15%＋13.40% */
+    {const o=1-s,h=B[o].team.find(m=>m&&m.tacs.some(t=>t&&t.name==='權御九錫'));if(h){const tq=h.tacs.find(t=>t&&t.name==='權御九錫'),ve=0.08*AF(h.st0||h.st,['zhi'])*1.534;
+      B[s].team.forEach(d=>{if(d)B[s].reds.push({src:-2,t:null,kind:'',to:d.i,v:-ve*2/3})});}}
+    {const h=B[s].team.find(m=>m&&m.tacs.some(t=>t&&t.name==='權御九錫'));if(h){const tq=h.tacs.find(t=>t&&t.name==='權御九錫'),ve=0.08*AF(h.st0||h.st,['zhi'])*1.534;B[s].reds.push({src:h.i,t:tq,kind:'',to:h.i,v:ve*1.738})}}
     /* 抵禦合計最多使受到傷害降低 80%（每次受擊最多被一層抵禦擋下） */
     for(let j=0;j<3;j++){const gs=B[s].reds.filter(x=>x.to===j&&x.guard),Lt=gs.reduce((a,x)=>a+x.L,0),hit=(ENVS[s][j]&&ENVS[s][j].hitIn)||2.5,Rg=0.8*Math.min(1,Lt/hit);gs.forEach(x=>x.v=Lt?Rg*x.L/Lt:0)}}
   /* 控制機率：敵方對我方每位武將施加震懾、繳械、技窮、混亂的每回合機率 */
@@ -1486,17 +1492,21 @@ function btSim(){
       if(t.name==='鷹視狼顧'&&o.segW[0]){let cum=0;const base=lvCoef(t.segs[0].min,t.segs[0].max,tLv(m,t))||50;o.segW[0]=o.segW[0].map((w,ri)=>{const c=o.castW[ri]||0,L=Math.min(8,1.5*(cum+c/2+0.5));cum+=c;return w*(base+20*L)/base})}
       /* 「有X%概率（受智力影響）再發動一次」：概率依施放者屬性放大 */
       {const rp=recastP(t),q=String(t.desc||'').match(/(?:概率|機率)\s*[（(]受(武力|智力|統率|先攻)影響[）)][^，。]*?再(?:發動|釋放)一次/);if(rp&&q){const rp2=Math.min(1,rp*AF(m.st0||m.st,[AFK[q[1]]])),rf=(1+rp2)/(1+rp);o.segW=o.segW.map(w=>w.map(x=>x*rf));o.dotW=o.dotW.map(x=>x*rf);o.castW=o.castW.map(x=>x*rf)}}
+      /* 天下驍銳：第 3 回合起，我軍騎兵與槍兵每次行動額外造成 1 段兵刃傷害 */
+      if(t.name==='天下驍銳'&&o.segW[0]){const nC=B[s].team.filter(x=>x&&/騎|槍/.test(x.g.arm||'')).length;o.segW[0]=R8.map(rd=>rd>=3?nC:0)}
+      /* 雄護南疆：敵人受到我方自帶戰法的屬性降低後觸發（受統率影響）；有南疆烈刃這類每回合奪取屬性的自帶戰法時，每回合約觸發 2 次 */
+      if(t.name==='雄護南疆'&&o.segW[0]){const src=B[s].team.some(x=>x&&x.tacs[0]&&/奪取|降低[^。]{0,12}(?:武力|智力|統率|先攻)/.test(String(x.tacs[0].desc||'')));const pr=Math.min(1,0.35*AF(m.st0||m.st,['tong']));o.segW[0]=R8.map(()=>src?4*pr:1*pr)}
       /* 運智鋪謀：造成謀略傷害後有機率追加 1 次普通攻擊（每回合最多 1 次）；有每回合謀略輸出時幾乎每回合都會觸發 */
       const yz=(t===NORMAL||t.type==='追擊')&&m.tacs.some(x=>x&&x.name==='運智鋪謀')&&m.tacs.some(x=>x&&x!==NORMAL&&x.name!=='運智鋪謀'&&(x.segs||[]).some(sg=>sg.kind==='謀略'))?0.85:0;
       if(t===NORMAL||t.type==='追擊'){const cb=(1+yz)*(1+((m.fe.combo||0)+(m.tb.combo||0))/100);if(cb!==1){o.segW=o.segW.map(w=>w.map(x=>x*cb));o.dotW=o.dotW.map(x=>x*cb);o.castW=o.castW.map(x=>x*cb)}}
       const sm=stateMod(t,B[o2(s)].states),wz={wu:m.st.wu,zhi:m.st.zhi};
       const selA=(t.segs||[]).map((sg,q)=>[new Set([q]),o.segW[q],false]).concat([[new Set(),o.dotW,true]]);
       const parts=selA.map(([sel,w,dt],q)=>{const cAll=tacticDmg(t,tLv(m,t),wz,{coef:true,dot:dt,sel}).cast,cOne=tacticDmg(t,tLv(m,t),wz,{coef:true,dot:dt,sel,single:true}).cast;if(!cAll)return null;
-        const vs=B[o2(s)].team.map(d=>{if(!d)return null;const ctx=buildCtx({g:m.g,...tongAtk(m,t,B[s].team)},{g:d.g,...d.st},m.effs,{plain:true,aLv:m.lv,dLv:d.lv});ctx.inc+=m.inc;ctx.incB+=m.jm.incB/100+m.tb.incB/100;ctx.incM+=m.jm.incM/100+m.tb.incM/100;ctx.incN+=m.jm.incN/100;ctx.incC+=m.jm.incC/100;ctx.pj+=m.jm.pj/100;ctx.kp+=m.jm.kp/100;ctx.crit+=m.jm.crit/100;ctx.crit+=(m.fe.crit||0)/100;ctx.qm+=(m.fe.qm||0)/100+(m.jm.qm||0)/100+TQM[s]/100;ctx.incA=(ctx.incA||0)+(m.jm.incA||0)/100;ctx.reds=[d.baseRed];
+        const vs=B[o2(s)].team.map(d=>{if(!d)return null;const ctx=buildCtx({g:m.g,...tongAtk(m,t,B[s].team)},{g:d.g,...d.st},m.effs,{plain:true,aLv:m.lv,dLv:d.lv});ctx.inc+=m.inc;ctx.incB+=m.jm.incB/100+m.tb.incB/100;ctx.incM+=m.jm.incM/100+m.tb.incM/100;ctx.incN+=m.jm.incN/100;ctx.incC+=m.jm.incC/100;ctx.pj+=m.jm.pj/100;ctx.kp+=m.jm.kp/100;ctx.crit+=m.jm.crit/100+(m.tacs.some(x=>x&&x.name==='南疆烈刃')?0.32:0)/* 南疆烈刃：目標有屬性降低時 40% 會心 */;ctx.crit+=(m.fe.crit||0)/100;ctx.qm+=(m.fe.qm||0)/100+(m.jm.qm||0)/100+TQM[s]/100;ctx.incA=(ctx.incA||0)+(m.jm.incA||0)/100;ctx.reds=[d.baseRed];
           const srcs=B[o2(s)].reds.filter(x=>x.to===d.i),kr=k2=>Math.min(0.9-d.baseRed,srcs.filter(x=>!x.kind||x.kind===k2).reduce((a,x)=>a+x.v,0));
           const one=tacticDmg(t,tLv(m,t),ctx,{dot:dt,sel,single:true,sm});let dmg=0,raw=0,dB=0;const saved=[];
           for(const r of one.rows){const red=kr(r.k),den=Math.max(0.05,1-d.baseRed),v=r.h.exp*r.hits;raw+=v;dmg+=v*Math.max(0,1-red/den);if(r.k==='兵刃')dB+=v*Math.max(0,1-red/den);
-            if(red>0){const sv=v*red/den,tot=red;for(const x of srcs)if(!x.kind||x.kind===r.k)saved.push([x,sv*x.v/tot])}}
+            if(red>0){const sv=v*red/den,tot=srcs.filter(x=>x.v>0&&(!x.kind||x.kind===r.k)).reduce((a,x)=>a+x.v,0)||1;for(const x of srcs)if(x.v>0&&(!x.kind||x.kind===r.k))saved.push([x,sv*x.v/tot])}}
           return{dmg,raw,dB,saved,base:raw*d.baseRed/Math.max(0.05,1-d.baseRed)}});
         const SK={武力:'wu',智力:'zhi',先攻:'xian',統率:'tong',兵力:'hp'},pk=[...String(t.desc).matchAll(/對敵軍((?:武力|智力|先攻|統率|兵力)(?:\/(?:武力|智力|先攻|統率|兵力))*)(最高|最低)(?:的)?單體造成/g)].flatMap(x=>x[1].split('/').map(k=>[SK[k],x[2]==='最高'?1:-1]));
         const pick=dt||!pk.length?null:pk.length===(t.segs||[]).length?[pk[q]]:pk;
@@ -1744,7 +1754,7 @@ function gcRender(fresh){if(!GC)gcLoad();const left=20-GC.since,anim=fresh&&gcAn
   if(anim&&GC.last.length){document.querySelectorAll('#gcBox button.gc-act').forEach(b=>b.disabled=true);$('gcSkip').hidden=false;gcReveal(false)}}
 
 /* ---------- 演武大會模擬 ---------- */
-const AR_KEY='sgmdArena';let AR=null;window.__T={getAR:()=>AR,setAR:v=>{AR=v},getTM:()=>TEAMS,tmRender:()=>tmRenderSlots(),getBT:()=>BT,getPA:()=>PA,opt:(...a)=>arOptimize(...a),wr:(...a)=>arWinRate(...a)};
+const AR_KEY='sgmdArena';let AR=null;window.__T={getAR:()=>AR,setAR:v=>{AR=v},getTM:()=>TEAMS,tmRender:()=>tmRenderSlots(),getBT:()=>BT,getPA:()=>PA,opt:(...a)=>arOptimize(...a),wr:(...a)=>arWinRate(...a),bench:()=>arBench(),meta:()=>metaTeams()};
 const AR_ROUNDS=['g','t','t','g','t','t'];
 function arSave(){if(window.__bkLock)return;try{localStorage.setItem(AR_KEY,JSON.stringify(AR))}catch(e){}}
 function arLoad(){try{AR=JSON.parse(localStorage.getItem(AR_KEY)||'null')}catch(e){AR=null}}
@@ -1905,8 +1915,28 @@ function arHonor(){if(!AR.res)return null;const pl=k=>k.place==='殿軍'?'第 4 
 /* 自動配隊：先依評分配好，再以實際對戰試算微調，把勝率較高的組合放在一起，最後為每隊挑陣形；
    試算對手定期更換以免只對少數對手過度最佳化，完成後再用另一批對手驗證勝率 */
 const sig=x=>1/(1+Math.exp(-x));
-const metaTeams=()=>(SEED.meta||[]).map(m=>({form:m.form,slots:m.slots}));
-const pickMeta=n=>{const a=metaTeams();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,n)};
+/* 主流隊伍：只取目前所選賽季已開放的武將與戰法組得出來的隊伍（主流隊伍表依版本更新，舊賽季不會混入新武將） */
+const metaOk=m=>m.slots.every(sl=>{const g=G.find(x=>x.id===sl.g);return(!g||inSeason(g))&&[sl.t2,sl.t3].every(n=>{if(!n)return true;const t=tByName(n);return!t||inSeason(t)})});
+const metaTeams=()=>{const all=(SEED.meta||[]),ok=all.filter(metaOk);return(ok.length>=4?ok:all).map(m=>({form:m.form,slots:m.slots}))};
+/* 演武試算對手：演武常見的強勢核心代表陣容（不計科技、裝備、韜略），依目前賽季可用的武將與戰法篩選 */
+const AR_BENCH=[
+ {n:'大漢盾',tier:'T0',form:'錐形陣',sl:[['皇甫嵩（EX）','忘私相助','步步為營'],['袁術','剛烈','避其銳氣'],['高順','蹈鋒飲血','金城湯池']]},
+ {n:'司馬懿＋曹丕',tier:'T0',form:'方圓陣',sl:[['荀彧','知人善任','鑄甲銷戈'],['曹丕','步步為營','踐墨隨敵'],['司馬懿','謀而後動','運智鋪謀']]},
+ {n:'姜維＋諸葛亮SP',tier:'T0',form:'雁形陣',sl:[['姜維','勝敵益強','洗筋伐髓'],['諸葛亮（SP）','避其銳氣','如有神助'],['貂蟬','曲辭諂媚','金城湯池']]},
+ {n:'祝融＋貂蟬',tier:'T0/T1+',form:'一字陣',sl:[['祝融夫人','銳不可當','及鋒而試'],['貂蟬','避其銳氣','曲辭諂媚'],['孟獲','剛烈','步步為營']]},
+ {n:'馬超＋諸葛亮SP',tier:'T1+',form:'一字陣',sl:[['馬超','摧堅克難','指點乾坤'],['諸葛亮（SP）','避其銳氣','如有神助'],['張飛','戰八方','蹈鋒飲血']]},
+ {n:'張寧',tier:'T1+',form:'一字陣',sl:[['張寧','勝敵益強','黃天惑心'],['田豐','明其虛實','如有神助'],['張寶','運智鋪謀','機變無窮']]},
+ {n:'陸遜＋孫權',tier:'T1+',form:'一字陣',sl:[['陸遜','明其虛實','韜光養晦'],['孫權','風助火勢','如有神助'],['黃蓋','烈火張天','避其銳氣']]},
+ {n:'趙雲＋甘夫人',tier:'T1-',form:'錐形陣',sl:[['趙雲','掠陣破軍','蹈鋒飲血'],['甘夫人','同舟共濟','恩威並行'],['大喬','避其銳氣','如沐春風']]},
+ {n:'王異',tier:'T1',form:'箕形陣',sl:[['王異','運智鋪謀','未雨綢繆'],['曹丕','避其銳氣','謀而後動'],['荀彧','如沐春風','步步為營']]},
+ {n:'老諸葛',tier:'T1',form:'箕形陣',sl:[['諸葛亮','機變無窮','謀而後動'],['曹丕','避其銳氣','運智鋪謀'],['荀彧','如沐春風','金城湯池']]},
+ {n:'魏延',tier:'T2',form:'一字陣',sl:[['魏延','戰八方','蹈鋒飲血'],['董卓','剛烈','步步為營'],['張飛','避其銳氣','恃勇克敵']]},
+ {n:'馬騰追擊',tier:'T2',form:'偃月陣',sl:[['馬騰','無難之志','捨生取義'],['馬雲祿','銳不可當','虎步連環'],['公孫瓚','驍勇之姿','恃勇克敵']]},
+ {n:'夏侯惇',tier:'T3',form:'一字陣',sl:[['夏侯惇','蹈鋒飲血','橫征暴斂'],['袁術','避其銳氣','金城湯池'],['鄧艾','恃勇克敵','戰八方']]}];
+function arBench(){const gid=n=>{const g=G.find(x=>x.name===n);return g&&inSeason(g)?g.id:null};
+  const out=AR_BENCH.map(b=>{const slots=b.sl.map(([g,a,c])=>({g:gid(g),t2:a,t3:c}));const ok=slots.every(x=>x.g&&[x.t2,x.t3].every(n=>{const t=tByName(n);return t&&inSeason(t)}));return ok?{name:b.n,tier:b.tier,form:b.form,slots}:null}).filter(Boolean);
+  return out.length>=4?out:metaTeams()}
+const pickMeta=n=>{const a=arBench();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,n)};
 function* arOptGen(st,N,nb,val){/* 三隊都已排滿時，從使用者目前的部隊開始微調（只接受不變差的調整）；否則先自動配隊 */if(!(st.teams&&st.teams.length===3&&st.teams.every(tm=>tm.slots.every(sl=>sl.g))))arAuto(st);const mkB=()=>val&&metaTeams().length?pickMeta(nb*3):[...Array(nb)].flatMap(()=>arOpp());let bench=mkB();
   const sc1=(tm,b)=>{const r=arBattle(tm,b);return(r.win?0.7:0)+0.3*sig((r.l[0]-r.l[1])/5000)};
   const ev=tm=>{if(!tm.slots.some(sl=>sl.g))return 0;let s=0;for(const b of bench)s+=sc1(tm,b);return Math.min(1,s/bench.length+arGuide(tm).b)};
@@ -1928,7 +1958,7 @@ function* arOptGen(st,N,nb,val){/* 三隊都已排滿時，從使用者目前的
   for(let a=0;a<3;a++){yield 0.75+a*0.05;let best=T3[a].form,bv=ev(T3[a]);
     for(const f of Object.keys(FORMS)){T3[a].form=f;const v=ev(T3[a]);if(v>bv){bv=v;best=f}}T3[a].form=best;sc[a]=bv}
   const ord=[0,1,2].sort((x,y)=>sc[y]-sc[x]);st.teams=ord.map(i=>T3[i]);
-  if(val){/* 驗證：與全部主流隊伍逐一對戰，計算實際勝場比例 */yield 0.92;const vb=metaTeams().length?metaTeams():[...Array(val)].flatMap(()=>arOpp());
+  if(val){/* 驗證：與全部演武常見強隊逐一對戰，計算實際勝場比例 */yield 0.92;const vb=arBench().length?arBench():[...Array(val)].flatMap(()=>arOpp());
     const wr=st.teams.map(tm=>vb.reduce((a,t)=>a+(arBattle(tm,t).win?1:0),0)/vb.length);
     st.wr=wr;st.wr2=wr[0]*wr[1]+wr[0]*wr[2]+wr[1]*wr[2]-2*wr[0]*wr[1]*wr[2];st.wrN=vb.length}
   else{st.wr=null;st.wr2=null}}
@@ -2038,10 +2068,10 @@ function arPotential(gids,tids,opt){opt=opt||{};const cap=opt.goal==='two'?2:3,r
   return{sc,hit,lis,doneX,sup:cand[0]?cand[0].miss:null,cap}}
 /* ---------- 配將助手：照實際情況輸入，分析該選哪一組 ---------- */
 function arHelpNew(){AR={stage:'draft',tab:'draft',helper:true,edit:true,round:0,g:[],t:[],opts:[[],[],[]],sup:{g:'',t:['','']},teams:[0,1,2].map(()=>({form:DEF_FORM,slots:[0,1,2].map(()=>({g:'',t2:'',t3:''}))})),res:null,hres:null};arSave();arRender()}
-/* 評估一份倉庫的潛力：加上攻略建議的支援後自動配隊，再對主流隊伍試算三戰兩勝至少贏兩隊的機率 */
+/* 評估一份倉庫的潛力：加上攻略建議的支援後自動配隊，再對演武常見強隊試算三戰兩勝至少贏兩隊的機率 */
 function arHelpScore(g,t,opt){opt=opt||{};const st={g:[...g],t:[...t],sup:{g:'',t:['','']},teams:null};const sr=arSupRec(st);
   const pt=arPotential(g,t,opt),sg=pt.sup||(sr.g[0]||[])[0],gg=sg&&realG(sg);if(gg&&!st.g.includes(gg.id))st.sup.g=gg.id;st.sup.t=sr.t.slice(0,2).map(x=>x[0]).concat(['','']).slice(0,2);
-  arOptSync(st,30);const vb=metaTeams();const wr=st.teams.map(tm=>tm.slots.some(sl=>sl.g)?vb.reduce((a,x)=>a+(arBattle(tm,x).win?1:0),0)/vb.length:0);
+  arOptSync(st,30);const vb=arBench();const wr=st.teams.map(tm=>tm.slots.some(sl=>sl.g)?vb.reduce((a,x)=>a+(arBattle(tm,x).win?1:0),0)/vb.length:0);
   const p2=wr[0]*wr[1]+wr[0]*wr[2]+wr[1]*wr[2]-2*wr[0]*wr[1]*wr[2];const gb=st.teams.reduce((a,tm)=>a+arGuide(tm).b,0);
   const p3=wr[0]*wr[1]*wr[2],m=opt.goal==='two'?p2:0.5*p2+0.5*p3,fill=Math.min(1,g.length/9);
   return{p2,p3,wr,pot:pt,score:fill*(m+gb/3)+pt.sc*2,hit:pt.hit,lis:pt.lis,teams:st.teams,sup:st.sup}}
@@ -2081,7 +2111,7 @@ function arHelpHtml(){const C=hpCur(),r=C.k,H=AR.hres&&AR.hres.round===AR.round&
     ${gr.length<C.n?`<div class="ar-add" style="margin-top:4px"><input id="hpO${k}" data-ac="${r}" autocomplete="off" placeholder="輸入${r==='g'?'武將':'戰法'}名稱"><button type="button" class="sm" data-hpadd="${k}">加入</button></div>`:''}
     ${v?`<p class="note" style="margin:6px 0 2px">選這組後：至少贏兩隊 <b>${pct(v.p2)}</b>（${v.p2>=H.base.p2?'+':''}${Math.round((v.p2-H.base.p2)*100)}）｜三隊全勝 ${pct(v.p3)}｜三隊勝率 ${v.wr.map(pct).join('／')}</p><p class="note" style="margin:2px 0">綜合評分 <b>${Math.round(v.score*100)}</b>（${v.score>=H.base.score?'+':''}${Math.round((v.score-H.base.score)*100)}）</p>${v.hit.length?`<p class="note" style="margin:2px 0">已成形的核心：${esc(v.hit.join('、'))}</p>`:''}${v.lis.length?`<p class="note" style="margin:2px 0">還差：${esc(v.lis.join('；'))}</p>`:''}${v.rec.length?`<p class="note" style="margin:2px 0;color:var(--acc,#b8860b)">攻略推薦：${esc(v.rec.join('；'))}</p>`:''}`:(()=>{const rc=[...new Set(gr.flatMap(id=>arRec(r,id)))];return rc.length?`<p class="note" style="margin:4px 0;color:var(--acc,#b8860b)">攻略推薦：${esc(rc.join('；'))}</p>`:''})()}
     <button class="pri" data-arpick="${k}" type="button"${gr.length?'':' disabled'}>選擇這組</button></div>`}).join('')}</div>
-  <div class="row" style="gap:8px;margin-top:8px"><button class="pri" id="hpGo" type="button">分析這三組</button><span class="note">綜合評分＝對戰試算（武將越齊權重越高；會先依攻略建議放入自選再自動配隊，並與 ${(SEED.meta||[]).length} 支主流隊伍試算）＋攻略潛力（已成形的核心，加上只差一張的核心：自選武將只有一名，只算最好的一個缺口，其餘依剩餘武將輪數打折）。目標選「三隊都強」時兼看三隊全勝機率，選「集中兩隊強」時只看至少贏兩隊。前幾輪武將還不齊時，主要看攻略潛力。勝率僅供相對比較。</span></div>`;
+  <div class="row" style="gap:8px;margin-top:8px"><button class="pri" id="hpGo" type="button">分析這三組</button><span class="note">綜合評分＝對戰試算（武將越齊權重越高；會先依攻略建議放入自選再自動配隊，並與 ${arBench().length} 支演武常見強隊試算）＋攻略潛力（已成形的核心，加上只差一張的核心：自選武將只有一名，只算最好的一個缺口，其餘依剩餘武將輪數打折）。目標選「三隊都強」時兼看三隊全勝機率，選「集中兩隊強」時只看至少贏兩隊。前幾輪武將還不齊時，主要看攻略潛力。勝率僅供相對比較。</span></div>`;
   return h}
 /* 錦囊建議：先依目前倉庫排出三隊，找出用不到的卡，再判斷哪一種錦囊最划算 */
 function arKitRec(){const o=hpOpt(),st={g:[...AR.g],t:[...AR.t],sup:{g:'',t:['','']},teams:null};const pt=arPotential(AR.g,AR.t,o),sg=pt.sup&&realG(pt.sup);if(sg&&!st.g.includes(sg.id))st.sup.g=sg.id;arOptSync(st,20);
@@ -2149,7 +2179,7 @@ function arStatEditor(tm,j,i){const sl=tm.slots[j],g=sl&&G.find(x=>x.id===sl.g);
   return`<div class="card ar-pa"><div class="row" style="justify-content:space-between;align-items:center"><b>${esc(g.name)}　四維與加點</b><span class="note">剩餘可加點數：<b>${left}</b>／50</span></div>
   <div class="scroll"><table><thead><tr><th>屬性</th><th class="n">50 級基礎</th><th class="n">加點</th><th class="n">合計</th><th></th></tr></thead><tbody>${['wu','zhi','tong','xian'].map(k=>`<tr><td>${N[k]}</td><td class="n">${Math.round(base[k])}</td><td class="n"><input type="number" min="0" max="50" step="1" value="${pa[k]}" data-arpa="${i}|${j}|${k}" style="width:4.5em"></td><td class="n"><b>${Math.round(st[k])}</b></td><td><button type="button" class="sm" data-arpaq="${i}|${j}|${k}">全加</button></td></tr>`).join('')}</tbody></table></div>
   <p class="note">演武沒有科技、裝備、韜略，四維只算武將基礎與加點；對戰時另計陣營加成（2 人同陣營 +5%、3 人 +10%）與緣分。點同一名武將的四維可收合。</p></div>`}
-function arWinRate(st){const vb=metaTeams();const wr=st.teams.map(tm=>tm.slots.some(sl=>sl.g)?vb.reduce((a,x)=>a+(arBattle(tm,x).win?1:0),0)/vb.length:0);
+function arWinRate(st){const vb=arBench();const wr=st.teams.map(tm=>tm.slots.some(sl=>sl.g)?vb.reduce((a,x)=>a+(arBattle(tm,x).win?1:0),0)/vb.length:0);
   st.wr=wr;st.wr2=wr[0]*wr[1]+wr[0]*wr[2]+wr[1]*wr[2]-2*wr[0]*wr[1]*wr[2];st.wrN=vb.length}
 function arRender(){if(!AR)arLoad();const box=$('arBox');
   if(!AR){box.innerHTML='<p>依遊戲規則模擬：預告階段獲得 1 名公用初始武將、3 名個人初始武將，以及 8 個公用初始戰法（橙色、紫色各 4 個，橙色中有 1 個是武將自帶戰法的鏡本，可裝在其他武將身上），再進行 6 輪選擇（武將、戰法、戰法，循環 2 次），每輪從 3 組各 3 個選項中選 1 組，最後共 10 名武將與 20 個戰法，另可選 1 名武將與 2 個戰法支援。所有武將與戰法皆滿級、推薦加點、無韜略。</p><div class="row" style="gap:8px"><button class="pri" id="arStart" type="button">開始新一期</button><button id="arHelp" type="button">配將助手（照實際情況輸入，分析該選哪組）</button><button id="arManual" type="button">手動輸入我的演武陣容</button></div>';$('arStart').onclick=arNew;$('arHelp').onclick=arHelpNew;$('arManual').onclick=()=>{AR={stage:'build',tab:'build',edit:true,round:6,g:[],t:[],opts:null,sup:{g:'',t:['','']},teams:[0,1,2].map(()=>({form:DEF_FORM,slots:[0,1,2].map(()=>({g:'',t2:'',t3:''}))})),res:null};arSave();arRender()};return}
@@ -2167,7 +2197,7 @@ function arRender(){if(!AR)arLoad();const box=$('arBox');
   const tCard=n=>{const t=tByName(n);if(!t)return'';const u=usedT.has(n),mir=t.source==='self';
     return`<div tabindex="0" role="button" class="wh-t ${QCLS[t.quality]}${u?' used':''}${isSel('t',n)?' sel':''}" draggable="true" data-drag="t|${esc(n)}" title="${esc(t.type+'・'+t.attr+(mir?'｜'+t.owner+' 自帶戰法鏡本':''))}">${u?'<span class="wh-u">已學習</span>':''}<b>${esc(n)}</b><small>${esc(t.type)}${mir?'・鏡本':''} <button type="button" class="link wh-i" data-goto="${esc(t.id)}" title="查看戰法">說明</button></small>${AR.edit&&AR.t.includes(t.id)?`<button class="ar-x wh-del" data-whdel="t|${esc(t.id)}" aria-label="刪除">×</button>`:''}</div>`};
   /* 部隊 */
-  const teamHtml=(tm,i)=>`<div class="ar-team"><div class="ar-th"><b>部隊${'一二三'[i]}${AR.wr&&AR.wr[i]!=null?` <span class="note">對主流隊伍勝率 ${Math.round(AR.wr[i]*100)}%</span>`:''}</b>${(()=>{const h=arGuide(tm).hit;return h.length?`<span class="note">　攻略核心：${esc(h.join('、'))}</span>`:''})()}<select data-arform="${i}">${Object.entries(FORMS).map(([k,v])=>`<option value="${esc(k)}"${fkOf(tm.form)===k?' selected':''}>${esc(v[0])}</option>`).join('')}</select></div>
+  const teamHtml=(tm,i)=>`<div class="ar-team"><div class="ar-th"><b>部隊${'一二三'[i]}${AR.wr&&AR.wr[i]!=null?` <span class="note">對演武強隊勝率 ${Math.round(AR.wr[i]*100)}%</span>`:''}</b>${(()=>{const h=arGuide(tm).hit;return h.length?`<span class="note">　攻略核心：${esc(h.join('、'))}</span>`:''})()}<select data-arform="${i}">${Object.entries(FORMS).map(([k,v])=>`<option value="${esc(k)}"${fkOf(tm.form)===k?' selected':''}>${esc(v[0])}</option>`).join('')}</select></div>
     <div class="ar-row">${tm.slots.map((sl,j)=>{const g=sl.g&&G.find(x=>x.id===sl.g),st=g&&tById(g.selfTactic),im=g&&img(g.id);
       return`<div class="ar-sl"><div tabindex="0" role="button" class="ar-por${g?'':' empty'}" data-drop="g|${i}|${j}"${g?` draggable="true" data-drag="g|${esc(g.id)}"`:''}>${g?(im?`<img src="${esc(im)}" alt="" draggable="false" loading="lazy" decoding="async">`:'')+`<span>${esc(g.name)}</span><button class="ar-x" data-arx="${i}|${j}|g" aria-label="移除">×</button>`:'<span>＋武將</span>'}</div>${g?arStatLine(g,sl,i,j):''}
       <div class="ar-tl"><div class="ar-t self">${st?`<button type="button" class="link" data-goto="${esc(st.id)}" title="查看戰法">${esc(st.name)}</button>`:'—'}</div>${['t2','t3'].map(k=>{const t=sl[k]&&tByName(sl[k]);return`<div tabindex="0" role="button" class="ar-t${t?' '+QCLS[t.quality]+'-c':' empty'}" data-drop="t|${i}|${j}|${k}"${t?` draggable="true" data-drag="t|${esc(sl[k])}"`:''}>${t?esc(sl[k])+`<button class="ar-x" data-arx="${i}|${j}|${k}" aria-label="移除">×</button>`:'＋戰法'}</div>`}).join('')}</div></div>`}).join('')}</div>${AR.stv&&+AR.stv.split('|')[0]===i?arStatEditor(tm,+AR.stv.split('|')[1],i):''}</div>`;
@@ -2182,7 +2212,7 @@ function arRender(){if(!AR)arLoad();const box=$('arBox');
   }else{
     h+=`<p class="note" style="margin:8px 0">把倉庫中的武將或戰法拖到部隊格子裡；手機可先點選倉庫的卡，再點要放的位置。已上陣、已學習的卡拖到別的位置會直接移過去，按 × 移除。</p>
     <div class="ar-build"><div class="ar-teams2">${AR.teams.map(teamHtml).join('')}
-      <details style="margin:6px 0"><summary class="note">演武攻略速查</summary><p class="note">目標是通過州內積分賽 64 強（約 6 勝 4 敗），三隊都要有一定實力。先找每隊的主 C，再依主 C 的體系找隊友；自選武將與自選戰法留給能湊出最強隊的位置，並記住自己還差哪張牌。真的湊不出三隊時，可以放棄第三隊、把資源集中在兩隊，三戰兩勝只要贏兩隊就拿分。演武沒有科技、裝備、韜略，陣營與緣分加成更珍貴。</p><ul class="note" style="margin:4px 0 0 18px">${AR_CORES.map(c=>`<li><b>${esc(c.name)}（${c.tier}）</b>：${esc(c.tip)}</li>`).join('')}</ul><p class="note">自動配隊會在試算勝率之外，替符合這些核心與理想戰法的組合加分。</p></details><div class="row" style="gap:8px;margin-top:4px;flex-wrap:wrap"><button id="arAutoB" type="button" title="三隊都排滿時，會從目前的部隊開始用對戰試算微調（只保留不變差的調整）；沒排滿則先依評分配隊再微調，並挑選陣形">自動配隊（試算勝率）</button><button id="arWrB" type="button" title="用目前三支部隊逐一對戰主流隊伍（同樣不計科技、裝備、韜略）">試算目前部隊勝率</button><button id="arClearB" type="button">清空部隊</button>${AR.wr2!=null&&AR.wr?`<span class="note">對 ${AR.wrN||21} 支主流隊伍試算（雙方都不計科技、裝備、韜略）：單場（三戰兩勝）勝率約 ${Math.round(AR.wr2*100)}%</span>`:''}<button class="pri" id="arRun" type="button"${AR.stage!=='build'?' disabled title="完成選卡與錦囊後才能模擬"':''}>${AR.res?'重新模擬州內積分賽':'模擬州內積分賽（10 場）'}</button></div></div>
+      <details style="margin:6px 0"><summary class="note">演武攻略速查</summary><p class="note">目標是通過州內積分賽 64 強（約 6 勝 4 敗），三隊都要有一定實力。先找每隊的主 C，再依主 C 的體系找隊友；自選武將與自選戰法留給能湊出最強隊的位置，並記住自己還差哪張牌。真的湊不出三隊時，可以放棄第三隊、把資源集中在兩隊，三戰兩勝只要贏兩隊就拿分。演武沒有科技、裝備、韜略，陣營與緣分加成更珍貴。</p><ul class="note" style="margin:4px 0 0 18px">${AR_CORES.map(c=>`<li><b>${esc(c.name)}（${c.tier}）</b>：${esc(c.tip)}</li>`).join('')}</ul><p class="note">自動配隊會在試算勝率之外，替符合這些核心與理想戰法的組合加分。</p></details><div class="row" style="gap:8px;margin-top:4px;flex-wrap:wrap"><button id="arAutoB" type="button" title="三隊都排滿時，會從目前的部隊開始用對戰試算微調（只保留不變差的調整）；沒排滿則先依評分配隊再微調，並挑選陣形">自動配隊（試算勝率）</button><button id="arWrB" type="button" title="用目前三支部隊逐一對戰演武常見強隊（同樣不計科技、裝備、韜略）">試算目前部隊勝率</button><button id="arClearB" type="button">清空部隊</button>${AR.wr2!=null&&AR.wr?`<span class="note">對 ${AR.wrN||arBench().length} 支演武常見強隊試算（依目前賽季可用武將與戰法篩選，雙方都不計科技、裝備、韜略）：單場（三戰兩勝）勝率約 ${Math.round(AR.wr2*100)}%</span>`:''}<button class="pri" id="arRun" type="button"${AR.stage!=='build'?' disabled title="完成選卡與錦囊後才能模擬"':''}>${AR.res?'重新模擬州內積分賽':'模擬州內積分賽（10 場）'}</button></div></div>
     <div class="ar-wh"><div class="row" style="justify-content:space-between;align-items:center"><div class="ar-wh-h">武將倉庫 <span class="note">${AR.g.length}${AR.g.length<=10?'／10':' 名'}</span></div><label class="chk"><input type="checkbox" id="arEdit"${AR.edit?' checked':''}>編輯倉庫</label></div>
       ${AR.edit?`<div class="ar-add"><input id="arAddG" data-ac="g" autocomplete="off" placeholder="輸入武將名稱"><button type="button" id="arAddGB" class="sm">加入武將</button></div>`:''}<div class="wh-gs" data-drop="back|g">${gAll.map(gCard).join('')}</div>
       <div class="ar-wh-h">戰法倉庫 <span class="note">${AR.t.length}${AR.t.length<=20?'／20':' 個'}</span></div>${AR.edit?`<div class="ar-add"><input id="arAddT" data-ac="t" autocomplete="off" placeholder="輸入戰法名稱"><button type="button" id="arAddTB" class="sm">加入戰法</button></div>`:''}${AR.kit?`<p class="note">錦囊：${esc(AR.kit)}</p>`:''}<div class="wh-ts" data-drop="back|t">${tAll.map(tCard).join('')}</div>
