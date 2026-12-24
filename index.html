@@ -1935,7 +1935,9 @@ const AR_BENCH=[
  {n:'夏侯惇',tier:'T3',form:'一字陣',sl:[['夏侯惇','蹈鋒飲血','橫征暴斂'],['袁術','避其銳氣','金城湯池'],['鄧艾','恃勇克敵','戰八方']]}];
 function arBench(){const gid=n=>{const g=G.find(x=>x.name===n);return g&&inSeason(g)?g.id:null};
   const out=AR_BENCH.map(b=>{const slots=b.sl.map(([g,a,c])=>({g:gid(g),t2:a,t3:c}));const ok=slots.every(x=>x.g&&[x.t2,x.t3].every(n=>{const t=tByName(n);return t&&inSeason(t)}));return ok?{name:b.n,tier:b.tier,form:b.form,slots}:null}).filter(Boolean);
-  return out.length>=4?out:metaTeams()}
+  if(out.length>=4)return out;
+  /* 早期賽季可用的代表陣容不足 4 支時，合併同賽季可組成的主流隊伍；兩者都沒有時才改用全部主流隊伍 */
+  const mo=(SEED.meta||[]).filter(metaOk).map(m=>({form:m.form,slots:m.slots})),all=out.concat(mo);return all.length?all:metaTeams()}
 const pickMeta=n=>{const a=arBench();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,n)};
 function* arOptGen(st,N,nb,val){/* 三隊都已排滿時，從使用者目前的部隊開始微調（只接受不變差的調整）；否則先自動配隊 */if(!(st.teams&&st.teams.length===3&&st.teams.every(tm=>tm.slots.every(sl=>sl.g))))arAuto(st);const mkB=()=>val&&metaTeams().length?pickMeta(nb*3):[...Array(nb)].flatMap(()=>arOpp());let bench=mkB();
   const sc1=(tm,b)=>{const r=arBattle(tm,b);return(r.win?0.7:0)+0.3*sig((r.l[0]-r.l[1])/5000)};
