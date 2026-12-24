@@ -903,7 +903,7 @@ function detail0(x,ctx,CM){
 }
 const CALC_IDS=['cMode','aEq','aHorse','dEq','dHorse','aEqWu','aEqZhi','aEqTong','aEqXian','aHsWu','aHsZhi','aHsTong','aHsXian','dEqWu','dEqZhi','dEqTong','dEqXian','dHsWu','dHsZhi','dHsTong','dHsXian','aCamp','dCamp','aTeam','aArmB','dArmB','aPtWu','aPtZhi','aPtTong','aPtXian','dPtWu','dPtZhi','dPtTong','dPtXian','aT2','aT3','aLv','dLv','tLv','aTroop','xInc','xCrit','xQm','dUp','dRed','xOther','tTgt'];
 const CALC_CHK=['dGuard','aWeak','aYao','xCtrOff','stAuto','dFire','dFlood','dStorm','dFear','dStarve','dAttr','dNeg'];
-function saveCalc(){try{const o={a:PA.id,d:PD.id};for(const k of CALC_IDS)o[k]=$(k).value;for(const k of CALC_CHK)if($(k))o['c_'+k]=$(k).checked;localStorage.setItem('sgmdCalc2',JSON.stringify(o))}catch(e){}}
+function saveCalc(){if(window.__bkLock)return;try{const o={a:PA.id,d:PD.id};for(const k of CALC_IDS)o[k]=$(k).value;for(const k of CALC_CHK)if($(k))o['c_'+k]=$(k).checked;localStorage.setItem('sgmdCalc2',JSON.stringify(o))}catch(e){}}
 function loadCalc(){try{return JSON.parse(localStorage.getItem('sgmdCalc2')||'null')}catch(e){return null}}
 
 
@@ -1180,7 +1180,7 @@ const BT_KEY='sgmdBattle';
 let BT=null,BPK=[[],[]];
 const btBlank=()=>({sides:[0,1].map(s=>({name:s?'敵方':'我方',form:DEF_FORM,lv:50,slots:[0,1,2].map(()=>({g:'',t2:'',t3:''}))}))});
 function btLoad(){try{BT=JSON.parse(localStorage.getItem(BT_KEY)||'null')}catch(e){BT=null}if(!BT||!BT.sides)BT=btBlank();for(const S of BT.sides)if(S&&S.name)S.name=S.name.replace('郝汉弓','郝漢弓')}
-function btSave(){try{localStorage.setItem(BT_KEY,JSON.stringify(BT))}catch(e){}}
+function btSave(){if(window.__bkLock)return;try{localStorage.setItem(BT_KEY,JSON.stringify(BT))}catch(e){}}
 const fmtN=v=>Math.round(v).toLocaleString('en-US');
 /* 從同隊戰法描述找出「受到傷害降低」來源：範圍、數值、持續比例 */
 /* ---------- 事件觸發型戰法（諸葛亮、張寧、周瑜等）：每回合期望觸發次數 ---------- */
@@ -1673,7 +1673,7 @@ function gcRender(fresh){if(!GC)gcLoad();const left=20-GC.since,anim=fresh&&gcAn
 /* ---------- 演武大會模擬 ---------- */
 const AR_KEY='sgmdArena';let AR=null;window.__T={getAR:()=>AR,setAR:v=>{AR=v},getTM:()=>TEAMS,tmRender:()=>tmRenderSlots(),getBT:()=>BT,getPA:()=>PA,opt:(...a)=>arOptimize(...a),wr:(...a)=>arWinRate(...a)};
 const AR_ROUNDS=['g','t','t','g','t','t'];
-function arSave(){try{localStorage.setItem(AR_KEY,JSON.stringify(AR))}catch(e){}}
+function arSave(){if(window.__bkLock)return;try{localStorage.setItem(AR_KEY,JSON.stringify(AR))}catch(e){}}
 function arLoad(){try{AR=JSON.parse(localStorage.getItem(AR_KEY)||'null')}catch(e){AR=null}}
 /* 選項出現率與選擇率：依實際演武選卡統計，出現率越高越常出現在選項中 */
 const AST=()=>SEED.arstat||{g:{},t:{}};
@@ -2438,7 +2438,7 @@ function renderTerms(){if(!TERMS._tl){TERMS._tl=1;for(const t of Object.values(T
 const VIEWS=['battle','calc','team','rank','tactics','generals','terms','gacha','arena','formula','backup','feedback'];
 function showView(v){if(!VIEWS.includes(v))v='battle';try{if(location.hash!=='#'+v){history.replaceState(Object.assign({},history.state||{},{sy:Math.round(scrollY)}),'');history.pushState(null,'','#'+v)}}catch(e){}
   document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));}
-function route(){const h=(location.hash||'#battle').slice(1);const v=VIEWS.includes(h)?h:'battle';
+function route(){const h=(location.hash||'#battle').slice(1);const v=VIEWS.includes(h)?h:'battle';if(v==='backup')try{renderExport()}catch(e){}
   document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));}
 if('serviceWorker' in navigator&&/\.github\.io$/.test(location.hostname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 function toTopInit(){const b=document.createElement('button');b.type='button';b.className='to-top';b.setAttribute('aria-label','回到頂端');b.title='回到頂端';b.textContent='▲';b.tabIndex=-1;document.body.appendChild(b);
@@ -2513,7 +2513,7 @@ function initUI(){a11yLabels();toTopInit();ownLoad();try{if(matchMedia('(hover:h
   $('kReset').onclick=async()=>{K={...DEFK};await saveK();renderK();calc();rank();$('kMsg').textContent='已還原預設值。'};
   $('exCopy').onclick=async()=>{renderExport();try{await navigator.clipboard.writeText($('exT').value);$('exMsg').textContent='已複製。'}catch(e){$('exT').select();$('exMsg').textContent='請手動選取後複製。'}};
   $('imDo').onclick=async()=>{let o;try{o=JSON.parse($('imT').value);if(o.app!=='sgmd'||!o.overrides)throw 0}catch(e){$('imMsg').textContent='內容格式不正確，請貼上本工具匯出的資料。';return}
-    const r=await bkImport(o);refreshAll();$('imMsg').textContent='匯入完成：自訂資料'+(r.done.length?'、'+r.done.join('、'):'')+(r.reload?'，頁面即將重新整理。':'。');
+    const r=await bkImport(o);if(r.reload)window.__bkLock=true;else refreshAll();$('imMsg').textContent='匯入完成：自訂資料'+(r.done.length?'、'+r.done.join('、'):'')+(r.reload?'，頁面即將重新整理。':'。');
     if(r.reload)setTimeout(()=>location.reload(),1200)};
   $('imFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>5e6){$('imMsg').textContent='檔案過大，請確認是本工具的備份檔。';return}$('imT').value=await f.text();$('imMsg').textContent='已讀取 '+f.name+'，確認選項後按「匯入」。';e.target.value=''};
   $('exDl').onclick=async()=>{renderExport();const fn='sgmd-backup-'+new Date().toISOString().slice(0,10)+'.json';
