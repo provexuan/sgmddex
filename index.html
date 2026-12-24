@@ -1109,26 +1109,27 @@ const SITE_URL='https://provexuan.github.io/sgmddex/';
 const b64e=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const b64d=s=>decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))));
 function tmEncode(tm){return b64e(JSON.stringify({v:1,n:tm.name,f:tm.form,s:tm.slots.map(sl=>[sl.g||'',sl.t2||'',sl.t3||'',sl.eq||'auto',sl.hs||'auto',sl.pt||'',(sl.tl||[]).map(x=>[x.k||'',x.q||'善本']),(sl.fx||[]).filter(Boolean),(sl.tln||[]).filter(x=>typeof x==='string')])}))}
-function tmDecode(code){const o=JSON.parse(b64d(code));if(!o||o.v!==1||!Array.isArray(o.s))throw new Error('bad');
+let TMD_MISS=0;function tmDecode(code){const o=JSON.parse(b64d(code));if(!o||o.v!==1||!Array.isArray(o.s))throw new Error('bad');
   const t=newTeam(String(o.n||'分享的隊伍').slice(0,40));if(o.f&&FORMS[fkOf(o.f)])t.form=o.f;
-  t.slots=[0,1,2].map(i=>{const a=o.s[i]||[],sl=blankSlot(i),g=G.find(x=>x.id===a[0]);if(g)sl.g=g.id;for(const [j,k] of [[1,'t2'],[2,'t3']])if(a[j]&&tByName(a[j]))sl[k]=String(a[j]);
+  t.slots=[0,1,2].map(i=>{const a=o.s[i]||[],sl=blankSlot(i),g=G.find(x=>x.id===a[0]);if(g)sl.g=g.id;else if(a[0])TMD_MISS++;for(const [j,k] of [[1,'t2'],[2,'t3']])if(a[j]&&tByName(a[j]))sl[k]=String(a[j]);else if(a[j])TMD_MISS++;
     if(['auto','武統','武先','智統','智先',''].includes(a[3]))sl.eq=a[3];if(['auto','武統','武先','智統','智先',''].includes(a[4]))sl.hs=a[4];
     if(a[5]&&typeof a[5]==='object'){const o2={};for(const [k] of PTK)o2[k]=Math.max(0,Math.min(50,Math.round(+a[5][k]||0)));sl.pt=o2}else if(['武','智','統','先'].includes(a[5]))sl.pt=a[5];
     if(Array.isArray(a[6]))sl.tl=[0,1,2].map(j=>{const x=a[6][j]||[];return{k:TL[x[0]]?x[0]:'',q:TLQ[x[1]]?x[1]:'善本'}});
     if(Array.isArray(a[7]))sl.fx=a[7].filter(n=>typeof n==='string'&&FXT[n]);if(Array.isArray(a[8]))sl.tln=a[8].filter(n=>typeof n==='string').slice(0,3).map(n=>n.slice(0,20));return sl});return t}
 function btEncode(){return b64e(JSON.stringify({v:1,lv:BT.sides.map(S=>S.lv||50),b:BT.sides.map(S=>tmEncode({name:S.name||'',form:S.form,slots:S.slots})),tl:BT.sides.map(S=>S.slots.map(sl=>sl.lv&&Object.keys(sl.lv).length?sl.lv:0))}))}
 function btImportFromUrl(){let code=null;try{code=new URLSearchParams(location.search).get('battle')}catch(e){}if(!code)return;
-  try{const o=JSON.parse(b64d(code));if(!o||o.v!==1||!Array.isArray(o.b)||o.b.length!==2)throw 0;const lvOf=i=>{const v=Math.round(+(Array.isArray(o.lv)?o.lv[i]:o.lv));return v>=1&&v<=50?v:50};
+  try{const o=JSON.parse(b64d(code));if(!o||o.v!==1||!Array.isArray(o.b)||o.b.length!==2)throw 0;TMD_MISS=0;const lvOf=i=>{const v=Math.round(+(Array.isArray(o.lv)?o.lv[i]:o.lv));return v>=1&&v<=50?v:50};
     const sides=o.b.map((c,i)=>{const t=tmDecode(c);t.slots.forEach((sl,j)=>{const m=((o.tl||[])[i]||[])[j];if(m&&typeof m==='object'){const r={},gg=G.find(x=>x.id===sl.g),st=gg&&tById(gg.selfTactic);for(const k of [st&&st.name,sl.t2,sl.t3])if(k&&m[k]!=null){const v=Math.round(+m[k]);if(v>=1&&v<=10)r[k]=v}if(Object.keys(r).length)sl.lv=r}});return{name:t.name||(i?'敵方':'我方'),form:t.form,lv:lvOf(i),src:'team',slots:t.slots}});
+    const miss=TMD_MISS;if(sides.every(S=>S.slots.every(sl=>!sl.g&&!sl.t2&&!sl.t3))){history.replaceState(null,'',location.pathname+'#battle');setTimeout(()=>arToast('分享連結中的武將與戰法已不在資料庫中，未載入'),300);return}
     try{const prev=localStorage.getItem(BT_KEY);if(prev)localStorage.setItem('sgmdBattlePrev',prev)}catch(e){}
-    BT={sides};btSave();history.replaceState(null,'',location.pathname+'#battle');setTimeout(()=>{btInputs();btRender();arToast('已載入分享的對戰：'+sides[0].name+' 對 '+sides[1].name)},300)}
+    BT={sides};btSave();history.replaceState(null,'',location.pathname+'#battle');setTimeout(()=>{btInputs();btRender();arToast('已載入分享的對戰：'+sides[0].name+' 對 '+sides[1].name+(miss?`，其中 ${miss} 項已不在資料庫中，已略過`:''))},300)}
   catch(e){try{history.replaceState(null,'',location.pathname+location.hash)}catch(_){}setTimeout(()=>arToast('分享連結無法讀取，可能已損壞'),300)}}
 function copyLink(u,msg){const ok=()=>arToast(msg),fail=()=>{try{prompt('請複製以下連結',u)}catch(e){}};try{navigator.clipboard.writeText(u).then(ok,fail)}catch(e){fail()}}
 function deepFromUrl(){let p;try{p=new URLSearchParams(location.search)}catch(e){return}const t=p.get('t'),g=p.get('g');if(!t&&!g)return;
   try{history.replaceState(null,'',location.pathname+(t?'#tactics':'#generals'))}catch(e){}
   setTimeout(()=>{if(t){if(tById(t))goTactic(t);else arToast('找不到這個戰法，可能已更名或移除')}else{if(G.find(x=>x.id===g))goGeneral(g);else arToast('找不到這位武將，可能已更名或移除')}},400)}
 function tmImportFromUrl(){let code=null;try{code=new URLSearchParams(location.search).get('team')}catch(e){}if(!code)return;
-  try{const t=tmDecode(code);t.name+='（分享）';TEAMS.push(t);TCUR=TEAMS.length-1;tmSave();history.replaceState(null,'',location.pathname+'#team');setTimeout(()=>arToast(`已匯入分享的隊伍：${t.name}`),300)}
+  try{TMD_MISS=0;const t=tmDecode(code);const miss=TMD_MISS;if(t.slots.every(sl=>!sl.g&&!sl.t2&&!sl.t3)){history.replaceState(null,'',location.pathname+'#team');setTimeout(()=>arToast('分享連結中的武將與戰法已不在資料庫中，未匯入'),300);return}t.name+='（分享）';TEAMS.push(t);TCUR=TEAMS.length-1;tmSave();history.replaceState(null,'',location.pathname+'#team');setTimeout(()=>arToast(`已匯入分享的隊伍：${t.name}`+(miss?`，其中 ${miss} 項已不在資料庫中，已略過`:'')),300)}
   catch(e){try{history.replaceState(null,'',location.pathname+location.hash)}catch(_){}setTimeout(()=>arToast('分享連結無法讀取，可能已損壞'),300)}}
 /* 依持有清單比對主流隊伍：每隊已擁有幾名武將、幾個戰法與缺少項目 */
 function mcRender(){const ms=SEED.meta||[],any=Object.keys(OWN.g).length+Object.keys(OWN.t).length;
