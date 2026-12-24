@@ -1605,7 +1605,11 @@ function btInputs(){
 function metaRR(){const M=SEED.meta||[];const n=M.length,W=M.map(()=>0);const keep=BT;
   try{for(let i=0;i<n;i++)for(let j=0;j<n;j++){if(i===j)continue;BT={sides:[{name:'',form:M[i].form,lv:50,slots:M[i].slots},{name:'',form:M[j].form,lv:50,slots:M[j].slots}]};const {R}=btSim();const l=[0,1].map(s=>R[s].filter(Boolean).reduce((a,r)=>a+r.left,0));if(l[0]>l[1])W[i]++}}finally{BT=keep}
   const rows=M.map((m,i)=>({m,w:W[i]})).sort((a,b)=>b.w-a.w);
-  $('metaRR').innerHTML=`<div class="scroll"><table><thead><tr><th>試算排名</th><th>隊伍</th><th>社群評級</th><th>武將</th><th class="n">勝場（共 ${n-1} 場）</th></tr></thead><tbody>${rows.map((r,k)=>`<tr><td>${k+1}</td><td>${esc(r.m.name)}</td><td>${esc(r.m.tier)}</td><td>${esc(r.m.slots.map(x=>(G.find(g=>g.id===x.g)||{}).name).join('、'))}</td><td class="n">${r.w}</td></tr>`).join('')}</tbody></table></div><p class="note">主流隊伍與評級整理自社群「三國謀定天下 貂蟬攻略合集」S6 表格。評級高卻試算排名低的隊伍，代表有機制尚未模擬到。</p><button type="button" id="metaGo">重新互打</button>`;
+  /* 試算勝場與社群評級的等級相關（Spearman，並列取平均名次），1 為完全一致，0 為無關 */
+  const rkOf=v=>{const ix=v.map((x,i)=>i).sort((a,b)=>v[a]-v[b]),r=Array(v.length);for(let i=0;i<ix.length;){let j=i;while(j+1<ix.length&&v[ix[j+1]]===v[ix[i]])j++;for(let k=i;k<=j;k++)r[ix[k]]=(i+j)/2+1;i=j+1}return r};
+  const tv=t=>parseFloat(String(t).replace(/[^0-9.]/g,''))||9,ra=rkOf(M.map(m=>tv(m.tier))),rb=rkOf(W.map(x=>-x)),mn=v=>v.reduce((a,x)=>a+x,0)/v.length,ma=mn(ra),mb=mn(rb);
+  const rho=ra.reduce((a,x,i)=>a+(x-ma)*(rb[i]-mb),0)/Math.sqrt(ra.reduce((a,x)=>a+(x-ma)**2,0)*rb.reduce((a,x)=>a+(x-mb)**2,0)||1);
+  $('metaRR').innerHTML=`<p class="note" style="margin:0 0 6px">試算排名與社群評級的相關係數：<b>${rho.toFixed(2)}</b>（1 為完全一致，0 為無關）</p><div class="scroll"><table><thead><tr><th>試算排名</th><th>隊伍</th><th>社群評級</th><th>武將</th><th class="n">勝場（共 ${n-1} 場）</th></tr></thead><tbody>${rows.map((r,k)=>`<tr><td>${k+1}</td><td>${esc(r.m.name)}</td><td>${esc(r.m.tier)}</td><td>${esc(r.m.slots.map(x=>(G.find(g=>g.id===x.g)||{}).name).join('、'))}</td><td class="n">${r.w}</td></tr>`).join('')}</tbody></table></div><p class="note">主流隊伍與評級整理自社群「三國謀定天下 貂蟬攻略合集」S6 表格。評級高卻試算排名低的隊伍，代表有機制尚未模擬到。</p><button type="button" id="metaGo">重新互打</button>`;
   $('metaGo').onclick=()=>{$('metaGo').textContent='計算中…';setTimeout(metaRR,20)}}
 function vsMeta(){const M=metaInS(),keep=BT,mine=JSON.parse(JSON.stringify(BT.sides[0]));
   if(!mine.slots.some(sl=>sl.g)){$('vsMeta').innerHTML='<p class="note">請先在攻方設定至少一名武將。</p><button type="button" class="pri" id="vsGo">開始對戰</button>';$('vsGo').onclick=vsGoClick;return}
