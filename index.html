@@ -557,6 +557,8 @@ function merge(){
   const m=(base,ov)=>{const out=base.map(x=>ov[x.id]?(ov[x.id].deleted?null:{...x,...clean(ov[x.id]),_ed:1}):x).filter(Boolean);
     for(const id in ov)if(!base.some(x=>x.id===id||(x.name===ov[id].name&&/^cu_/.test(id)))&&!ov[id].deleted)out.push({...clean(ov[id]),_cu:1});return out};
   T=m(SEED.tactics,OV.tactics);G=m(SEED.generals,OV.generals);
+  /* 戰法說明用字統一為「機率」（含自訂修改過的說明） */
+  T=T.map(t=>typeof t.desc==='string'&&/\u6982\u7387|\u5e7e\u7387/.test(t.desc)?{...t,desc:t.desc.replace(/\u6982\u7387|\u5e7e\u7387/g,'機率')}:t);
   /* 武將自帶戰法的賽季跟隨武將 */
   const own={};for(const g of G)if(g.selfTactic)own[g.selfTactic]=g;
   T=T.map(t=>{const g=own[t.id];return g&&g.season&&t.season!==g.season&&!(OV.tactics[t.id]&&OV.tactics[t.id].season)?{...t,season:g.season}:t});
@@ -626,8 +628,8 @@ const RC_KEY='sgmdRecent';function rcLoad(){try{const a=JSON.parse(localStorage.
 function rcAdd(k,id){try{const a=rcLoad().filter(x=>!(x.k===k&&x.id===id));a.unshift({k,id});localStorage.setItem(RC_KEY,JSON.stringify(a.slice(0,8)))}catch(e){}}
 function rcItems(){const out=rcLoad().map(x=>{if(x.k==='g'){const g=G.find(y=>y.id===x.id);return g&&{v:g.name,sub:`最近查看・武將・${g.camp}・${g.arm}兵`,k:'g',id:g.id,dim:!visG(g),own:ownG(g)}}const t=tById(x.id);return t&&{v:t.name,sub:`最近查看・戰法・${t.quality}・${t.type}`,k:'t',id:t.id,dim:!visT(t),own:ownT(t)}}).filter(Boolean);if(out.length)out.push({v:'清除最近查看',sub:'',k:'rc'});return out}
 /* 搜尋時繁簡互通：圖鑑用字的繁體對應簡體，比對前兩邊都轉成簡體 */
-const TS_P='並并乾干亂乱亞亚佈布佔占併并來来係系倉仓個个側侧偵侦備备傳传傷伤傾倾僅仅價价儀仪儁俊儉俭優优儲储兇凶內内兩两別别刪删則则剋克剛刚劃划劉刘劍剑動动勝胜勢势勵励勸劝匯汇區区協协卻却厲厉參参吳吴呂吕問问啟启喬乔單单嘗尝嘯啸國国圍围園园圓圆圖图執执堅坚報报場场塊块壞坏壯壮奪夺奮奋妝妆孫孙學学宮宫實实寧宁寫写寶宝將将專专尋寻對对層层屬属巖岩帥帅師师帳帐帶带幣币幫帮幾几庫库弒弑張张強强彎弯後后從从復复惡恶態态慮虑憐怜憤愤應应懲惩懷怀懼惧懾慑戰战戲戏捨舍捲卷掃扫採采揚扬換换揮挥損损撫抚擁拥擇择擊击擋挡擔担據据擬拟攜携攤摊敗败敵敌數数斂敛斬斩斷断於于時时晉晋暫暂曄晔書书會会東东條条梟枭棄弃棟栋楊杨業业極极榮荣槍枪樂乐樑梁標标樣样機机橫横檔档檢检欄栏權权欽钦歡欢歷历歸归殘残殞殒氣气決决沒没況况涼凉淩凌淵渊淺浅減减測测湊凑湯汤準准滅灭滯滞滿满漢汉潛潜潰溃濟济濤涛瀏浏災灾為为無无煙烟燒烧營营爭争狀状獎奖獨独獲获獸兽獻献現现環环璽玺瓚瓒產产畫画異异當当疊叠療疗癒愈發发盡尽盤盘盧卢確确碼码礎础礪砺祿禄禍祸禦御禪禅稅税種种稱称積积穩稳窮穷競竞筆笔節节範范篤笃篩筛簡简籌筹糧粮紀纪約约紅红純纯紙纸級级細细紹绍終终組组結结絕绝絡络給给統统經经綜综綢绸維维網网綻绽線线緣缘編编緯纬練练縱纵總总績绩繆缪繕缮繚缭繳缴繼继續续羅罗義义習习聖圣聯联聰聪聽听肅肃腦脑膽胆臨临與与興兴舉举舊旧荊荆華华萬万蓋盖蔣蒋蕩荡薑姜薦荐藍蓝藝艺處处虛虚虜虏號号蟬蝉蠻蛮術术衛卫衝冲補补裝装裡里製制複复襲袭見见規规視视覽览觀观觸触訂订計计訊讯討讨訓训託托記记訪访設设許许註注評评詞词詠咏詡诩詢询試试詩诗詭诡該该誅诛認认誘诱誤误說说誰谁調调諂谄談谈請请論论諫谏諷讽諸诸謀谋謖谡謝谢證证識识譜谱議议護护讀读變变讓让豐丰負负貴贵費费貼贴賁贲資资賈贾賊贼賢贤賣卖賦赋質质賽赛贈赠贊赞贏赢趙赵踐践軍军軟软軸轴較较載载輔辅輕轻輪轮輯辑輸输轅辕轉转轟轰辭辞迴回這这連连週周進进遊游運运過过達达遙遥遜逊遞递遠远適适遲迟選选遺遗遼辽還还邊边郵邮鄒邹鄧邓醫医釋释鉤钩銀银銅铜銘铭銳锐銷销鋒锋鋪铺錄录錐锥錘锤錦锦錫锡錯错鍵键鍾钟鎖锁鎮镇鏡镜鐵铁鑄铸鑑鉴長长門门閉闭開开間间閣阁闊阔闕阙關关陣阵陰阴陳陈陸陆陽阳隊队階阶際际隨随險险隱隐雙双離离難难雲云電电靈灵靜静韋韦韓韩韜韬響响頁页頂顶項项順顺須须預预頭头題题額额顏颜類类顧顾顯显風风飛飞飲饮養养餘余饋馈馬马馳驰駐驻駿骏騎骑騰腾驅驱驍骁驗验驚惊體体鬥斗魚鱼魯鲁鱗鳞鳳凤鴆鸩鴻鸿鷹鹰鸞鸾麼么黃黄點点齊齐龍龙龐庞',TS={};for(let i=0;i<TS_P.length;i+=2)TS[TS_P[i]]=TS_P[i+1];
-const sNorm=x=>{let o='';for(const c of String(x||''))o+=TS[c]||c;return o};const sHas=(x,q)=>!q||sNorm(x).includes(sNorm(q));
+const TS_P='並并乾干亂乱亞亚佈布佔占併并來来係系倉仓個个側侧偵侦備备傳传傷伤傾倾僅仅價价儀仪儁俊儉俭優优儲储兇凶內内兩两別别刪删則则剋克剛刚劃划劉刘劍剑動动勝胜勢势勵励勸劝匯汇區区協协卻却厲厉參参吳吴呂吕問问啟启喬乔單单嘗尝嘯啸國国圍围園园圓圆圖图執执堅坚報报場场塊块壞坏壯壮奪夺奮奋妝妆孫孙學学宮宫實实寧宁寫写寶宝將将專专尋寻對对層层屬属巖岩帥帅師师帳帐帶带幣币幫帮幾几庫库弒弑張张強强彎弯後后從从復复徵征惡恶態态慮虑憐怜憤愤應应懲惩懷怀懼惧懾慑戰战戲戏捨舍捲卷掃扫採采揚扬換换揮挥損损撫抚擁拥擇择擊击擋挡擔担據据擬拟攜携攤摊敗败敵敌數数斂敛斬斩斷断於于時时晉晋暫暂曄晔書书會会東东條条梟枭棄弃棟栋楊杨業业極极榮荣槍枪樂乐樑梁標标樣样機机橫横檔档檢检欄栏權权欽钦歡欢歷历歸归殘残殞殒氣气決决沒没況况涼凉淩凌淵渊淺浅減减測测湊凑湯汤準准滅灭滯滞滿满漢汉潛潜潰溃濟济濤涛瀏浏災灾為为無无煙烟燒烧營营爭争狀状獎奖獨独獲获獸兽獻献現现環环璽玺瓚瓒產产畫画異异當当疊叠療疗癒愈發发盡尽盤盘盧卢確确碼码礎础礪砺祿禄禍祸禦御禪禅稅税種种稱称積积穩稳窮穷競竞筆笔節节範范篤笃篩筛簡简籌筹糧粮紀纪約约紅红純纯紙纸級级細细紹绍終终組组結结絕绝絡络給给統统經经綜综綢绸維维網网綻绽線线緣缘編编緯纬練练縱纵總总績绩繆缪繕缮繚缭繳缴繼继續续羅罗義义習习聖圣聯联聰聪聽听肅肃腦脑膽胆臨临與与興兴舉举舊旧荊荆華华萬万蓋盖蔣蒋蕩荡薑姜薦荐藍蓝藝艺處处虛虚虜虏號号蟬蝉蠻蛮術术衛卫衝冲補补裝装裡里製制複复襲袭見见規规視视覽览觀观觸触訂订計计訊讯討讨訓训託托記记訪访設设許许註注評评詞词詠咏詡诩詢询試试詩诗詭诡該该誅诛認认誘诱誤误說说誰谁調调諂谄談谈請请論论諫谏諷讽諸诸謀谋謖谡謝谢證证識识譜谱議议護护讀读變变讓让豐丰負负貴贵費费貼贴賁贲資资賈贾賊贼賢贤賣卖賦赋質质賽赛贈赠贊赞贏赢趙赵踐践軍军軟软軸轴較较載载輔辅輕轻輪轮輯辑輸输轅辕轉转轟轰辭辞迴回這这連连週周進进遊游運运過过達达遙遥遜逊遞递遠远適适遲迟選选遺遗遼辽還还邊边郵邮鄒邹鄧邓醫医釋释鉤钩銀银銅铜銘铭銳锐銷销鋒锋鋪铺錄录錐锥錘锤錦锦錫锡錯错鍵键鍾钟鎖锁鎮镇鏡镜鐵铁鑄铸鑑鉴長长門门閉闭開开間间閣阁闊阔闕阙關关陣阵陰阴陳陈陸陆陽阳隊队階阶際际隨随險险隱隐雙双離离難难雲云電电靈灵靜静韋韦韓韩韜韬響响頁页頂顶項项順顺須须預预頭头題题額额顏颜類类顧顾顯显風风飛飞飲饮養养餘余饋馈馬马馳驰駐驻駿骏騎骑騰腾驅驱驍骁驗验驚惊體体鬥斗魚鱼魯鲁鱗鳞鳳凤鴆鸩鴻鸿鷹鹰鸞鸾麼么黃黄點点齊齐龍龙龐庞',TS={};for(let i=0;i<TS_P.length;i+=2)TS[TS_P[i]]=TS_P[i+1];
+const sNorm=x=>{let o='';for(const c of String(x||''))o+=TS[c]||c;return o.replace(/\u6982\u7387|\u51e0\u7387/g,'\u673a\u7387')};const sHas=(x,q)=>!q||sNorm(x).includes(sNorm(q));
 function acItems(inp,q){q=q.trim();
   if(inp.dataset.ac==='all'){if(!q)return rcItems();const gs=G.filter(g=>sHas(g.name,q)).sort((x,y)=>(y.name.startsWith(q)-x.name.startsWith(q))||(visG(y)-visG(x))||(y.star-x.star)).slice(0,8).map(g=>({v:g.name,sub:`武將・${g.camp}・${g.arm}兵`,k:'g',id:g.id,dim:!visG(g)}));
     const ts=T.filter(t=>sHas(t.name,q)||sHas(t.owner,q)).sort((x,y)=>(y.name.startsWith(q)-x.name.startsWith(q))||(visT(y)-visT(x))).slice(0,12).map(t=>({v:t.name,sub:`戰法・${t.quality}・${t.type}${t.owner?'・'+t.owner+'自帶':''}`,k:'t',id:t.id,dim:!visT(t)}));return[...gs,...ts]}
@@ -696,14 +698,14 @@ function parseEffects(t){
     cls.forEach((cl,i)=>{
       let tail=cl;for(let j=i+1;j<Math.min(cls.length,i+3);j++){if(/→/.test(cls[j]))break;tail+='，'+cls[j]}const st=stackOf(tail,t.name);
       if(/隊友|我軍|友軍|敵|兩名|兩人|受到傷害|受到兵刃|受到謀略|奪取/.test(cl))return;
-      if(st.max<=1&&/持續|若|每|回合|後|時|概率|觸發|可疊加/.test(cl))return;
+      if(st.max<=1&&/持續|若|每|回合|後|時|機率|觸發|可疊加/.test(cl))return;
       for(const [stn,k] of [...ATTRS,['最高屬性','top']]){
         const m=cl.match(new RegExp(`${stn}[^，]*?提升${NUM}→${NUM}點`))||cl.match(new RegExp(`提升[^，]*?${NUM}→${NUM}點[^，]*?${stn}`));
         if(m)add(k,+m[2],`${stn} +${m[2]}`,st,scaleOf(cl));
       }
-      for(const [stn,k] of [['破甲','pj'],['看破','kp'],['會心幾率','crit'],['奇謀幾率','qm'],['奇謀','qm']]){
+      for(const [stn,k] of [['破甲','pj'],['看破','kp'],['會心機率','crit'],['奇謀機率','qm'],['奇謀','qm']]){
         const m=cl.match(new RegExp(`提升[^，]*?${NUM}%→${NUM}%${stn}`))||cl.match(new RegExp(`${stn}提升${NUM}%→${NUM}%`));
-        if(m&&!out.some(o=>o.k===k))add(k,+m[2]/100,`${stn.replace('幾率','')} +${m[2]}%`,st);
+        if(m&&!out.some(o=>o.k===k))add(k,+m[2]/100,`${stn.replace('機率','')} +${m[2]}%`,st);
       }
       for(const [stn,k] of [['造成傷害','inc'],['兵刃傷害','incB'],['謀略傷害','incM'],['主動戰法傷害','incA'],['普通攻擊傷害','incN']]){
         const m=cl.match(new RegExp(`${stn}提升${NUM}%→${NUM}%`))||cl.match(new RegExp(`提升${NUM}%→${NUM}%${stn}`))||(k==='inc'&&cl.match(new RegExp(`${NUM}%→${NUM}%造成傷害`)));
@@ -748,7 +750,7 @@ const TACFIX={
   '火燒連營':{dot:{state:'焚燒',kind:'謀略',k:'burn',def:3,max:5,ticks:2,note:'每次 1 層必定施加，另有 40% 機率多 1 層，焚燒層數會跨次累積（最多 5 層），戰報實測第 3 回合敵方多為 4–5 層，預設以平均 3 層計'}},
   '子午奇謀':{dot:{state:'流血',kind:'兵刃',k:'bleed',def:0.3,max:5,ticks:2,note:'每次觸發有 30% 機率施加 1 層流血，預設期望 0.3 層；流血最多 5 層；狂骨為倒戈加成，不影響傷害'}}
 };
-const trigDef=t=>{const m=String(t.desc).match(/每(?:個)?回合[^，。]*?有(\d+(?:\.\d+)?)%概率/);return m?+m[1]/100:1};
+const trigDef=t=>{const m=String(t.desc).match(/每(?:個)?回合[^，。]*?有(\d+(?:\.\d+)?)%機率/);return m?+m[1]/100:1};
 const scaleV=(A,sc)=>{if(!sc)return 1;const x=sc==='top'?Math.max(A.wu,A.zhi,A.tong):A[sc];return Math.max(1,K.scA+K.scB*x)};
 let EFFSTK={};
 let EFFOFF=new Set();
@@ -837,7 +839,7 @@ function healAmt(t,lv,ctx,coefMode){let cast=0;const rows=[];
 function dotSeg(t){const f=TACFIX[t.name];if(!f||!f.dot)return null;const d=f.dot,L=Math.max(0,Math.min(K.dotMax||d.max,EFFSTK['dot:'+t.name]??d.def));
   return{min:K[d.k],max:K[d.k],kind:d.kind,targets:1,hits:L*d.ticks,cond:false,label:`${d.state}（${L} 層 × ${d.ticks} 回合）`,dot:true}}
 /* 成功發動後有機率再發動一次（無法再次發動）：期望次數 ×（1＋機率） */
-const recastP=t=>{const m=String(t&&t.desc||'').match(/有(?:\d+(?:\.\d+)?%→)?(\d+(?:\.\d+)?)%(?:概率|機率)[^，。]*?(?:額外)?再(?:發動|釋放)一次/);return m?+m[1]/100:0};
+const recastP=t=>{const m=String(t&&t.desc||'').match(/有(?:\d+(?:\.\d+)?%→)?(\d+(?:\.\d+)?)%(?:機率|機率)[^，。]*?(?:額外)?再(?:發動|釋放)一次/);return m?+m[1]/100:0};
 /* 受統率影響的兵刃傷害：玉璽（受擁有者統率影響）、剛烈與兵動若神（額外受統率影響） */
 function tongAtk(m,t,team){const st=m.st;if(!t||t===NORMAL)return st;
   if(t.name==='僭號天子'){const tg=Math.max(...team.filter(Boolean).map(x=>x.st.tong));return{...st,wu:Math.max(st.wu,tg)}}
@@ -861,7 +863,9 @@ const NORMAL={id:'_normal',name:'普通攻擊',type:'普攻',attr:'兵刃',quali
 
 /* ---------- 試算頁 ---------- */
 let PA,PD,SEL='self',SEGSEL={};
-const tByName=n=>T.find(t=>t.name===n&&t.source!=='self')||T.find(t=>t.name===n);
+/* 用字統一後的舊名稱：舊隊伍、分享連結與備份仍可對應 */
+const NAME_AL={'\u6a6b\u5f81\u66b4\u6582':'橫徵暴斂'},migName=x=>typeof x==='string'?x.replace(/\u6a6b\u5f81\u66b4\u6582/g,'橫徵暴斂'):x;
+const tByName=n=>{n=NAME_AL[n]||n;return T.find(t=>t.name===n&&t.source!=='self')||T.find(t=>t.name===n)};
 function fillTacticList(){$('dl-t').innerHTML=T.filter(t=>visT(t)).map(t=>`<option value="${esc(t.name)}">${esc(t.quality+'・'+t.type+'・'+t.attr)}</option>`).join('')}
 function calc(){
   const aLv=num($('aLv').value,50),dLv=num($('dLv').value,50),tlv=num($('tLv').value,10);
@@ -979,7 +983,7 @@ let TEAMS=[],TCUR=0,TPK=[];
 const blankSlot=i=>({g:'',t2:'',t3:'',tl:[{k:'',q:'善本'},{k:'',q:'善本'},{k:'',q:'善本'}],eq:'auto',hs:'auto',all:false,fx:[]});
 const newTeam=n=>({id:'tm'+Date.now().toString(36),name:n||'新隊伍',form:DEF_FORM,slots:[0,1,2].map(blankSlot)});
 function tmNorm(){for(const t of TEAMS)if(t.name)t.name=t.name.replace('郝汉弓','郝漢弓');for(const t of TEAMS)t.slots.forEach((s,i)=>{s.tl=(s.tl||[]).map(x=>typeof x==='string'?{k:x,q:'善本'}:x);while(s.tl.length<3)s.tl.push({k:'',q:'善本'});if(!s.row)s.row=i===0?'front':'back'})}
-function tmLoad(){try{TEAMS=JSON.parse(localStorage.getItem('sgmdTeams')||'[]')}catch(e){TEAMS=[]}if(!TEAMS.length)TEAMS=[newTeam('隊伍一')];tmNorm()}
+function tmLoad(){try{TEAMS=JSON.parse(migName(localStorage.getItem('sgmdTeams'))||'[]')}catch(e){TEAMS=[]}if(!TEAMS.length)TEAMS=[newTeam('隊伍一')];tmNorm()}
 async function tmSave(){try{localStorage.setItem('sgmdTeams',JSON.stringify(TEAMS))}catch(e){}
   if(db&&uid){try{await db.doc('data/users/'+uid+'/store').collection('teams').doc('all').set({id:'all',rec:JSON.stringify(TEAMS)})}catch(e){}}}
 function genStats(g,lv,eq,hs,pt){const b={};for(const k of ['wu','zhi','tong','xian'])b[k]=atLv(g,k,lv)??0;
@@ -1049,7 +1053,7 @@ function jbOf(gs){
       for(m of e.matchAll(/(武力|智力|統率)(?:和(武力|智力|統率))?提升(\d+)(點|%)/g)){for(const a of [m[1],m[2]].filter(Boolean)){const k={武力:'wu',智力:'zhi',統率:'tong'}[a];add(m[4]==='%'?k+'P':k,+m[3])}ok=true}
       if((m=e.match(/最高屬性提升(\d+)點/))){add('top',+m[1]);ok=true}
       if((m=e.match(/主動戰法發動率提升(\d+(?:\.\d+)?)%/))){add('probA',+m[1]*up);ok=true}
-      for(const [re,k] of [[/會心(?:幾率|機率)?提升(\d+)%/,'crit'],[/破甲提升(\d+)%/,'pj'],[/看破提升(\d+)%/,'kp'],[/規避提升(\d+)%/,'dodge'],[/(\d+)%攻心/,'mind'],[/受到的治療效果提升(\d+)%/,'healIn']])if((m=e.match(re))){add(k,+m[1]);ok=true}
+      for(const [re,k] of [[/會心(?:機率|機率)?提升(\d+)%/,'crit'],[/破甲提升(\d+)%/,'pj'],[/看破提升(\d+)%/,'kp'],[/規避提升(\d+)%/,'dodge'],[/(\d+)%攻心/,'mind'],[/受到的治療效果提升(\d+)%/,'healIn']])if((m=e.match(re))){add(k,+m[1]);ok=true}
     }
     act.push({name:j.name,eff:e,who:idx.map(i=>gs[i].name),idx,ok});
   }
@@ -1126,7 +1130,7 @@ const b64d=s=>decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/
 function tmEncode(tm){return b64e(JSON.stringify({v:1,n:tm.name,f:tm.form,s:tm.slots.map(sl=>[sl.g||'',sl.t2||'',sl.t3||'',sl.eq||'auto',sl.hs||'auto',sl.pt||'',(sl.tl||[]).map(x=>[x.k||'',x.q||'善本']),(sl.fx||[]).filter(Boolean),(sl.tln||[]).filter(x=>typeof x==='string')])}))}
 let TMD_MISS=0;function tmDecode(code){const o=JSON.parse(b64d(code));if(!o||o.v!==1||!Array.isArray(o.s))throw new Error('bad');
   const t=newTeam(String(o.n||'分享的隊伍').slice(0,40));if(o.f&&FORMS[fkOf(o.f)])t.form=o.f;
-  t.slots=[0,1,2].map(i=>{const a=o.s[i]||[],sl=blankSlot(i),g=G.find(x=>x.id===a[0]);if(g)sl.g=g.id;else if(a[0])TMD_MISS++;for(const [j,k] of [[1,'t2'],[2,'t3']])if(a[j]&&tByName(a[j]))sl[k]=String(a[j]);else if(a[j])TMD_MISS++;
+  t.slots=[0,1,2].map(i=>{const a=o.s[i]||[],sl=blankSlot(i),g=G.find(x=>x.id===a[0]);if(g)sl.g=g.id;else if(a[0])TMD_MISS++;for(const [j,k] of [[1,'t2'],[2,'t3']])if(a[j]&&tByName(a[j]))sl[k]=tByName(a[j]).name;else if(a[j])TMD_MISS++;
     if(['auto','武統','武先','智統','智先',''].includes(a[3]))sl.eq=a[3];if(['auto','武統','武先','智統','智先',''].includes(a[4]))sl.hs=a[4];
     if(a[5]&&typeof a[5]==='object'){const o2={};for(const [k] of PTK)o2[k]=Math.max(0,Math.min(50,Math.round(+a[5][k]||0)));sl.pt=o2}else if(['武','智','統','先'].includes(a[5]))sl.pt=a[5];
     if(Array.isArray(a[6]))sl.tl=[0,1,2].map(j=>{const x=a[6][j]||[];return{k:TL[x[0]]?x[0]:'',q:TLQ[x[1]]?x[1]:'善本'}});
@@ -1195,7 +1199,7 @@ function tmInit(){tmLoad();tmImportFromUrl();
 const BT_KEY='sgmdBattle';
 let BT=null,BPK=[[],[]];
 const btBlank=()=>({sides:[0,1].map(s=>({name:s?'敵方':'我方',form:DEF_FORM,lv:50,slots:[0,1,2].map(()=>({g:'',t2:'',t3:''}))}))});
-function btLoad(){try{BT=JSON.parse(localStorage.getItem(BT_KEY)||'null')}catch(e){BT=null}if(!BT||!Array.isArray(BT.sides)||BT.sides.length!==2||!BT.sides.every(S=>S&&Array.isArray(S.slots)))BT=btBlank();for(const S of BT.sides)if(S&&S.name)S.name=S.name.replace('郝汉弓','郝漢弓')}
+function btLoad(){try{BT=JSON.parse(migName(localStorage.getItem(BT_KEY))||'null')}catch(e){BT=null}if(!BT||!Array.isArray(BT.sides)||BT.sides.length!==2||!BT.sides.every(S=>S&&Array.isArray(S.slots)))BT=btBlank();for(const S of BT.sides)if(S&&S.name)S.name=S.name.replace('郝汉弓','郝漢弓')}
 function btSave(){if(window.__bkLock)return;try{localStorage.setItem(BT_KEY,JSON.stringify(BT))}catch(e){}}
 const fmtN=v=>Math.round(v).toLocaleString('en-US');
 /* 從同隊戰法描述找出「受到傷害降低」來源：範圍、數值、持續比例 */
@@ -1207,7 +1211,7 @@ const tgN=t=>{const d=String(t.desc);return /敵軍全體|全體敵軍/.test(d)?
 function castPer(t,pa=0){if(!t)return 0;if(t===NORMAL)return 1;let p=probAt(t,10);if(p==null)p=['主動','追擊'].includes(t.type)?35:100;if(t.type==='主動')p=Math.min(100,p+pa);
   return['主動','追擊','普攻'].includes(t.type)?perTurn(t,p/100)*(1+recastP(t)):p/100*trigDef(t)}
 function trigKind(t){if(!t||t===NORMAL||!['指揮','被動'].includes(t.type))return null;const d=String(t.desc);
-  if(/每回合行動時/.test(d))return null;const team=/^(?:戰鬥中，)?我軍全體/.test(d),PR=/有(?:\d+(?:\.\d+)?%→)?\d+(?:\.\d+)?%(?:的)?(?:概率|機率)/;
+  if(/每回合行動時/.test(d))return null;const team=/^(?:戰鬥中，)?我軍全體/.test(d),PR=/有(?:\d+(?:\.\d+)?%→)?\d+(?:\.\d+)?%(?:的)?(?:機率|機率)/;
   if(/發動主動戰法(?:後|時)/.test(d)&&PR.test(d))return team?'act':/嘗試發動/.test(d)?'try':/首次發動/.test(d)?'own1':'own';
   if(/自帶戰法造成傷害後/.test(d))return'selfTac';
   if(/成功規避後/.test(d))return'dodge';
@@ -1221,10 +1225,10 @@ function trigKind(t){if(!t||t===NORMAL||!['指揮','被動'].includes(t.type))re
   if(/(?:^|，|。)(?:自身)?造成(?:兵刃|謀略)?傷害(?:後|時)[^。]*?(?:有\d|對敵軍)/.test(d))return team?'teamOut':'out';
   return null}
 function trigPer(t,env){const k=trigKind(t);if(!k)return null;env={...ENV0,...(env||{})};const d=String(t.desc);
-  const pm=d.match(/有(?:\d+(?:\.\d+)?%→)?(\d+(?:\.\d+)?)%(?:的)?(?:概率|機率)/),p=pm?+pm[1]/100:1;
+  const pm=d.match(/有(?:\d+(?:\.\d+)?%→)?(\d+(?:\.\d+)?)%(?:的)?(?:機率|機率)/),p=pm?+pm[1]/100:1;
   const cm=d.match(/每(?:個)?回合[^。，]{0,8}?(\d+)次/),cap=cm?+cm[1]:Infinity;
   const n={dodge:env.hitIn*(env.dodge!=null?env.dodge:0.35),crit:env.hitOut*0.45,chase:env.chase||0,selfTac:env.selfTac,act:env.act,try:env.tries,own:env.own,own1:Math.min(1,env.own),ev:env.ev,ctrl:env.ctrl,attr:env.allies,neg:env.neg,in:env.hitIn,out:env.hitOut,teamOut:env.act+3}[k];
-  const dec=+(d.match(/觸發概率降低(\d+)%/)||[,0])[1]/100;let e=0;
+  const dec=+(d.match(/觸發機率降低(\d+)%/)||[,0])[1]/100;let e=0;
   if(dec){let left=n;while(left>0){const s=Math.min(1,left);e+=s*Math.max(0,p-dec*e);left-=s}}else e=n*p;
   return Math.min(cap,e)}
 /* 累積觸發 N 次後才治療一次（如臨機制勝）：回傳首次達成的回合 */
@@ -1253,7 +1257,7 @@ function guardGain(t,env){const out=[];if(!t||t===NORMAL)return out;const d=Stri
     const tg=/我軍全體|全體友軍/.test(pre)?'all':/兩人|兩名/.test(pre)?'ally2':/隊友|友軍|我軍/.test(pre)?'ally1':'self';
     let rate;
     if(['主動','追擊'].includes(t.type))rate=castPer(t,0);
-    else{const pm=pre.match(/(\d+(?:\.\d+)?)%(?:→(\d+(?:\.\d+)?)%)?(?:的)?(?:概率|機率)/);let p=pm?+(pm[2]||pm[1])/100:1;const dm=d.match(/每個?回合概率降低(\d+)%/);
+    else{const pm=pre.match(/(\d+(?:\.\d+)?)%(?:→(\d+(?:\.\d+)?)%)?(?:的)?(?:機率|機率)/);let p=pm?+(pm[2]||pm[1])/100:1;const dm=d.match(/每個?回合機率降低(\d+)%/);
       if(dm){const dd=+dm[1]/100;p=R8.reduce((a,k)=>a+Math.max(0,p-dd*(k-1)),0)/8}
       const fm=sen.match(/前(\d)回合/),f=pre.match(/戰鬥開始時|首回合|第1回合/)?1/8:fm?+fm[1]/8:1;rate=p*f}
     out.push({L:L*rate,tg})}
@@ -1261,7 +1265,7 @@ function guardGain(t,env){const out=[];if(!t||t===NORMAL)return out;const d=Stri
 /* 控制：對敵方施加震懾、繳械、技窮、混亂的每回合機率 */
 function ctrlOf(t,pa){const out=[];if(!t||t===NORMAL)return out;const d=String(t.desc);
   for(const sen of d.split(/[。；;]/)){for(const m of sen.matchAll(/施加(?:\d層)?(震懾|繳械|技窮|混亂)/g)){const pre=sen.slice(0,m.index);if(/自身|我軍|友軍|隊友/.test(pre.slice(-10))&&!/敵/.test(pre))continue;
-      const du=+(sen.slice(m.index).match(/持續(\d)回合/)||[,1])[1],pm=pre.match(/(\d+(?:\.\d+)?)%(?:→(\d+(?:\.\d+)?)%)?(?:的)?(?:概率|機率)/);
+      const du=+(sen.slice(m.index).match(/持續(\d)回合/)||[,1])[1],pm=pre.match(/(\d+(?:\.\d+)?)%(?:→(\d+(?:\.\d+)?)%)?(?:的)?(?:機率|機率)/);
       const rate=(['主動','追擊'].includes(t.type)?castPer(t,pa):1)*(pm&&!['主動','追擊'].includes(t.type)?+(pm[2]||pm[1])/100:1);
       const tg=/敵軍全體|全體敵軍/.test(pre)?3:/(?:兩|2)人|兩名/.test(pre)?2:1;out.push({k:m[1],p:Math.min(0.9,rate*tg/3*du)})}}
   return out}
@@ -1282,7 +1286,7 @@ function redClauses(t,env,LV=10){const out=[];if(!t||t===NORMAL)return out;const
       const f=sen.match(/前(\d)回合/),first=f?+f[1]:8,du=+(sen.match(/持續(\d)回合/)||[,0])[1];let up=1;
       if(['主動','追擊'].includes(t.type)){const p=(probAt(t,10)??35)/100;up=Math.min(1,(du||1)*perTurn(t,p))}
       else if(tp!=null)up=Math.min(st,tp*(du||8));
-      else if(/概率|幾率|機率/.test(pre))up=0.5;
+      else if(/機率|機率|機率/.test(pre))up=0.5;
       out.push({kind:mm[1]||'',v,tg,first,up,at:afOf(sen.slice(mm.index,mm.index+mm[0].length+14))})}}
   /* 抵禦：每層使一次受到的傷害降低 80%，依每回合獲得層數 ÷ 受擊次數估算減傷 */
   for(const g of guardGain(t,env))out.push({kind:'',v:0.8*Math.min(1,g.L/((env&&env.hitIn)||2.5)),L:g.L,tg:g.tg,first:8,up:1,guard:true});
@@ -1299,7 +1303,7 @@ const fmtP=x=>String(+(+x).toFixed(2));
 function segSent(t,i){const s=t.segs[i],d=String(t.desc);if(!s)return null;
   const keys=[fmtP(s.min)+'%→'+fmtP(s.max)+'%',fmtP(s.min)+'%'];const sens=d.split('。');
   for(const key of keys){const k=sens.findIndex(x=>x.includes(key));if(k>=0)return sens[k]}return null}
-const PROB_RE=/有(?:\d+(?:\.\d+)?%→)?(\d+(?:\.\d+)?)%(?:的)?(?:概率|機率)/;
+const PROB_RE=/有(?:\d+(?:\.\d+)?%→)?(\d+(?:\.\d+)?)%(?:的)?(?:機率|機率)/;
 /* 特殊機制 */
 const MECH={
   '詭道玄機':(t,o)=>{/* 第 2 回合起，隨機敵人已持有混亂的機率約四成 */if(o.segW[0])o.segW[0]=R8.map(rd=>rd>=2?0.9*0.45:0);o.healW=R8.map(rd=>rd>=2?0.9*0.75*2:0);o.note='第 2 回合起約 40% 機率命中已混亂的目標而追加傷害'},
@@ -1361,7 +1365,7 @@ function teamBuffs(team){const out=team.map(()=>({pa:0,inc:0,incB:0,incM:0,wu:0,
   team.forEach((m,i)=>{if(!m)return;const lt=m.tacs.slice(1).filter(t=>t&&t!==NORMAL),nAct=lt.filter(t=>t.type==='主動').length,nNon=lt.filter(t=>t.type!=='主動').length;
     for(const t of m.tacs){if(!t||t===NORMAL||!['指揮','被動'].includes(t.type))continue;
       for(const sen of String(t.desc).split('。')){if(!/我軍全體|全體友軍|友軍全體/.test(sen))continue;
-        for(const cl of sen.split(/[；;]|，(?=自身每)/)){if(/概率|機率|受到/.test(cl.replace(/受到(?:兵刃|謀略)?傷害降低[^，]*/g,'')))continue;
+        for(const cl of sen.split(/[；;]|，(?=自身每)/)){if(/機率|機率|受到/.test(cl.replace(/受到(?:兵刃|謀略)?傷害降低[^，]*/g,'')))continue;
           let mul=1;const fm=cl.match(/前(\d)回合/)||sen.match(/前(\d)回合/);if(fm)mul*=+fm[1]/8;
           if(/每學習一個主動戰法/.test(cl))mul*=nAct;else if(/每學習一個非主動戰法/.test(cl))mul*=nNon;
           if(!mul)continue;let m2;const add=(k,v,lab)=>{out.forEach((b,j)=>{if(team[j]){b[k]+=v*mul;}});out[i].src.push(`${t.name}：${lab}`)};
@@ -1374,11 +1378,11 @@ function teamBuffs(team){const out=team.map(()=>({pa:0,inc:0,incB:0,incM:0,wu:0,
     /* 主動戰法給隊友的連擊率（如無難之志），以及額外普通攻擊（如雄踞西涼） */
     for(const t of m.tacs){if(!t||t===NORMAL)continue;const d=String(t.desc);let m2;
       if((m2=d.match(/(我軍隨機兩人|我軍全體|友軍全體)(\d+(?:\.\d+)?)%(?:→(\d+(?:\.\d+)?)%)?規避率|(我軍隨機兩人|我軍全體)[^。]{0,8}?(\d+(?:\.\d+)?)%(?:→(\d+(?:\.\d+)?)%)?規避率/))){const who=m2[1]||m2[4],v=+(m2[3]||m2[2]||m2[6]||m2[5]);
-        const pm=d.match(/有(?:\d+(?:\.\d+)?%→)?(\d+(?:\.\d+)?)%概率/),p=pm?+pm[1]/100:(t.type==='主動'?castPer(t,0):1),du=+(d.match(/持續(\d)回合/)||[,1])[1],sh=who==='我軍隨機兩人'?2/3:1,val=v*Math.min(1,p*du)*sh*AF(m.st0||m.st,afOf(d.slice(d.indexOf('規避率'),d.indexOf('規避率')+16)));/* 受屬性影響：戰報實測皇思淑仁可達 25% 規避 */
+        const pm=d.match(/有(?:\d+(?:\.\d+)?%→)?(\d+(?:\.\d+)?)%機率/),p=pm?+pm[1]/100:(t.type==='主動'?castPer(t,0):1),du=+(d.match(/持續(\d)回合/)||[,1])[1],sh=who==='我軍隨機兩人'?2/3:1,val=v*Math.min(1,p*du)*sh*AF(m.st0||m.st,afOf(d.slice(d.indexOf('規避率'),d.indexOf('規避率')+16)));/* 受屬性影響：戰報實測皇思淑仁可達 25% 規避 */
         team.forEach((x,j)=>{if(x)out[j].dodge=(out[j].dodge||0)+val});out[i].src.push(`${t.name}：規避率約 +${val.toFixed(1)}%`)}
       if(t.type==='主動'&&(m2=d.match(/(兩名隊友|我軍全體|友軍)[^。]*?(\d+(?:\.\d+)?)%(?:→(\d+(?:\.\d+)?)%)?連擊率/))){const v=+(m2[3]||m2[2]),du=+(d.match(/持續(\d)回合/)||[,1])[1],up=Math.min(1,castPer(t,0)*du);
         team.forEach((x,j)=>{if(x&&(m2[1]!=='兩名隊友'||j!==i))out[j].combo+=v*up});out[i].src.push(`${t.name}：隊友連擊率約 +${+(v*up).toFixed(1)}%`)}
-      if((m2=d.match(/(兩名隊友|隊友|我軍全體)[^。]*?(\d+(?:\.\d+)?)%(?:→(\d+(?:\.\d+)?)%)?[^。]*?概率額外造成一次普通攻擊/))){const v=+(m2[3]||m2[2]),fm=d.match(/前(\d)回合/),up=fm?+fm[1]/8:1;
+      if((m2=d.match(/(兩名隊友|隊友|我軍全體)[^。]*?(\d+(?:\.\d+)?)%(?:→(\d+(?:\.\d+)?)%)?[^。]*?機率額外造成一次普通攻擊/))){const v=+(m2[3]||m2[2]),fm=d.match(/前(\d)回合/),up=fm?+fm[1]/8:1;
         team.forEach((x,j)=>{if(x&&(m2[1]==='我軍全體'||j!==i))out[j].combo+=v*up});out[i].src.push(`${t.name}：隊友額外普攻，約等於連擊率 +${+(v*up).toFixed(1)}%`)}}
   });
   return out}
@@ -1490,8 +1494,8 @@ function btSim(){
       if(t.type==='主動'&&t.name!=='算無遺策'&&m.tacs.some(x=>x&&x.name==='算無遺策')){const rf=1.6;o.segW=o.segW.map(w=>w.map(x=>x*rf));o.dotW=o.dotW.map(x=>x*rf);o.castW=o.castW.map(x=>x*rf)}
       /* 鷹視狼顧：每次發動佈局 1 種（50% 機率再 1 種），每持有 1 種佈局傷害係數 +20%（最多 8 種） */
       if(t.name==='鷹視狼顧'&&o.segW[0]){let cum=0;const base=lvCoef(t.segs[0].min,t.segs[0].max,tLv(m,t))||50;o.segW[0]=o.segW[0].map((w,ri)=>{const c=o.castW[ri]||0,L=Math.min(8,1.5*(cum+c/2+0.5));cum+=c;return w*(base+20*L)/base})}
-      /* 「有X%概率（受智力影響）再發動一次」：概率依施放者屬性放大 */
-      {const rp=recastP(t),q=String(t.desc||'').match(/(?:概率|機率)\s*[（(]受(武力|智力|統率|先攻)影響[）)][^，。]*?再(?:發動|釋放)一次/);if(rp&&q){const rp2=Math.min(1,rp*AF(m.st0||m.st,[AFK[q[1]]])),rf=(1+rp2)/(1+rp);o.segW=o.segW.map(w=>w.map(x=>x*rf));o.dotW=o.dotW.map(x=>x*rf);o.castW=o.castW.map(x=>x*rf)}}
+      /* 「有X%機率（受智力影響）再發動一次」：機率依施放者屬性放大 */
+      {const rp=recastP(t),q=String(t.desc||'').match(/(?:機率|機率)\s*[（(]受(武力|智力|統率|先攻)影響[）)][^，。]*?再(?:發動|釋放)一次/);if(rp&&q){const rp2=Math.min(1,rp*AF(m.st0||m.st,[AFK[q[1]]])),rf=(1+rp2)/(1+rp);o.segW=o.segW.map(w=>w.map(x=>x*rf));o.dotW=o.dotW.map(x=>x*rf);o.castW=o.castW.map(x=>x*rf)}}
       /* 天下驍銳：第 3 回合起，我軍騎兵與槍兵每次行動額外造成 1 段兵刃傷害 */
       if(t.name==='天下驍銳'&&o.segW[0]){const nC=B[s].team.filter(x=>x&&/騎|槍/.test(x.g.arm||'')).length;o.segW[0]=R8.map(rd=>rd>=3?nC:0)}
       /* 雄護南疆：敵人受到我方自帶戰法的屬性降低後觸發（受統率影響）；有南疆烈刃這類每回合奪取屬性的自帶戰法時，每回合約觸發 2 次 */
@@ -1761,7 +1765,7 @@ function gcRender(fresh){if(!GC)gcLoad();const left=20-GC.since,anim=fresh&&gcAn
 const AR_KEY='sgmdArena';let AR=null;window.__T={getAR:()=>AR,setAR:v=>{AR=v},getTM:()=>TEAMS,tmRender:()=>tmRenderSlots(),getBT:()=>BT,getPA:()=>PA,opt:(...a)=>arOptimize(...a),wr:(...a)=>arWinRate(...a),bench:()=>arBench(),meta:()=>metaTeams()};
 const AR_ROUNDS=['g','t','t','g','t','t'];
 function arSave(){if(window.__bkLock)return;try{localStorage.setItem(AR_KEY,JSON.stringify(AR))}catch(e){}}
-function arLoad(){try{AR=JSON.parse(localStorage.getItem(AR_KEY)||'null')}catch(e){AR=null}}
+function arLoad(){try{AR=JSON.parse(migName(localStorage.getItem(AR_KEY))||'null')}catch(e){AR=null}}
 /* 選項出現率與選擇率：依實際演武選卡統計，出現率越高越常出現在選項中 */
 const AST=()=>SEED.arstat||{g:{},t:{}};
 const arStat=x=>(x.star!=null?AST().g:AST().t)[x.name]||null;
@@ -1788,7 +1792,7 @@ const AR_CORES=[
  {name:'王異',tier:'T1',main:['王異'],mates:['曹丕','曹操','荀彧'],tacs:{'王異':['運智鋪謀']},tip:'要運智鋪謀、要減傷，怕控制；強克司馬懿，但盡量別支援'},
  {name:'老諸葛',tier:'T1',main:['諸葛亮'],mates:['曹丕'],must:{'諸葛亮':['機變無窮']},tip:'剛需機變無窮'},
  {name:'魏延',tier:'T2',main:['魏延'],mates:['董卓','夏侯惇','張飛'],tip:'T2–T3，要找畏懼，很吃戰法與隊友'},
- {name:'夏侯惇',tier:'T3',main:['夏侯惇'],mates:['鄧艾','袁術','王異'],tacs:{'夏侯惇':['蹈鋒飲血','橫征暴斂']},tip:'夏侯惇當主 C，搭鄧艾或袁術；蹈鋒飲血、橫征暴斂'},
+ {name:'夏侯惇',tier:'T3',main:['夏侯惇'],mates:['鄧艾','袁術','王異'],tacs:{'夏侯惇':['蹈鋒飲血','橫徵暴斂']},tip:'夏侯惇當主 C，搭鄧艾或袁術；蹈鋒飲血、橫徵暴斂'},
  {name:'馬騰追擊',tier:'T2',tipx:'',main:['馬騰'],mates:['馬雲祿','公孫瓚','孫尚香','夏侯淵'],tacs:{'馬騰':['無難之志','捨生取義'],'馬雲祿':['銳不可當','無難之志']},any:['捨生取義','無難之志'],tip:'演武偏弱但有馬騰核心就能玩，馬雲祿是最好的追擊隊友之一；捨生取義是核心戰法；隊友盡量選群國蹭陣營加成，若要消化謀而後動需要智力高的隊友；極怕夏侯惇'}];
 /* 百搭輔助排名 */
 const AR_SUPR={'諸葛亮（SP）':'T0','貂蟬':'T0.5','曹丕':'T0','夏侯惇':'T0.5','袁術':'T0.5','大喬':'T1','荀彧':'T1','曹操':'T1','袁紹':'T1','步練師':'T1','劉備':'T1.5','甘夫人':'T1.5','孫權':'T2'};
@@ -1938,7 +1942,7 @@ const AR_BENCH=[
  {n:'老諸葛',tier:'T1',form:'箕形陣',sl:[['諸葛亮','機變無窮','謀而後動'],['曹丕','避其銳氣','運智鋪謀'],['荀彧','如沐春風','金城湯池']]},
  {n:'魏延',tier:'T2',form:'一字陣',sl:[['魏延','戰八方','蹈鋒飲血'],['董卓','剛烈','步步為營'],['張飛','避其銳氣','恃勇克敵']]},
  {n:'馬騰追擊',tier:'T2',form:'偃月陣',sl:[['馬騰','無難之志','捨生取義'],['馬雲祿','銳不可當','虎步連環'],['公孫瓚','驍勇之姿','恃勇克敵']]},
- {n:'夏侯惇',tier:'T3',form:'一字陣',sl:[['夏侯惇','蹈鋒飲血','橫征暴斂'],['袁術','避其銳氣','金城湯池'],['鄧艾','恃勇克敵','戰八方']]}];
+ {n:'夏侯惇',tier:'T3',form:'一字陣',sl:[['夏侯惇','蹈鋒飲血','橫徵暴斂'],['袁術','避其銳氣','金城湯池'],['鄧艾','恃勇克敵','戰八方']]}];
 function arBench(){const gid=n=>{const g=G.find(x=>x.name===n);return g&&inSeason(g)?g.id:null};
   const out=AR_BENCH.map(b=>{const slots=b.sl.map(([g,a,c])=>({g:gid(g),t2:a,t3:c}));const ok=slots.every(x=>x.g&&[x.t2,x.t3].every(n=>{const t=tByName(n);return t&&inSeason(t)}));return ok?{name:b.n,tier:b.tier,form:b.form,slots}:null}).filter(Boolean);
   if(out.length>=4)return out;
@@ -2039,7 +2043,7 @@ const isBg=g=>(atLv(g,'wu',50)??0)>=(atLv(g,'zhi',50)??0);
 /* 倉庫裡適合帶這個戰法的武將：兵刃戰法給武力型、謀略戰法給智力型，其他類型不限；鏡本不能回到原武將 */
 const tHolders=(t,names)=>{const ideal=n=>AR_CORES.some(c=>((c.tacs||{})[n]||[]).includes(t.name)),hs=names.filter(n=>{const g=realG(n)||G.find(x=>x.name===n);return g&&g.selfTactic!==t.id&&(t.attr==='兵刃'?isBg(g):t.attr==='謀略'?!isBg(g):true)});return hs.sort((a,b)=>ideal(b)-ideal(a)).map(n=>realG(n)||G.find(x=>x.name===n))};
 const AR_TWEAK={'萬軍辟易':'發動率太低的追擊戰法','水淹七軍':'準備控制戰法，泛用性不高','十面埋伏':'期望係數低，給兵刃輔助用','掠陣破軍':'趙雲專屬向','文武雙全':'需要文武主 C 或鎖頭體系'};
-const AR_TSYN=[['剛烈','蹈鋒飲血',0.06],['金城湯池','巍然不動',0.03],['剛烈','橫征暴斂',0.015]]; /* 戰法之間的搭配 */
+const AR_TSYN=[['剛烈','蹈鋒飲血',0.06],['金城湯池','巍然不動',0.03],['剛烈','橫徵暴斂',0.015]]; /* 戰法之間的搭配 */
 const AR_FIREV={'風助火勢':0.045,'烈火焚營':0.03,'烈火張天':0.03,'火羽':0.02};
 /* 一個戰法對目前規劃中的核心有多合用 */
 function arTacFit(n,hg){let v=0,why=[];
