@@ -1124,7 +1124,8 @@ function tmCalc(){
   <p class="note">係數為 10 級戰法的「傷害係數 × 目標數 × 次數 × 發動率」；有效係數再乘上（1＋造成傷害＋兵刃或謀略增傷＋普攻、追擊增傷）。韜略以善本數值計，手抄約 ×0.84、殘章約 ×0.67；奇偶數回合、第 N 回合起等時間條件依 8 回合平均計入；隊友的全隊增益（如虎踞江東的主動發動率）、列傳加成與事件觸發的互相連動都已計入。可疊加者以疊滿計。</p>`;
 }
 /* 隊伍分享：把隊伍（武將、戰法、裝備馬匹、加點、韜略、特效）編成網址，開啟網址即可匯入成新隊伍 */
-const SITE_URL='https://provexuan.github.io/sgmddex/';
+/* 分享連結指向目前開啟的網站（GitHub 或 Cloudflare 版）；在其他地方開啟時使用 GitHub 版 */
+const SITE_URL=/(\.github\.io|\.pages\.dev)$/.test(location.hostname)?location.origin+location.pathname.replace(/[^/]*$/,''):'https://provexuan.github.io/sgmddex/';
 const b64e=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const b64d=s=>decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))));
 function tmEncode(tm){return b64e(JSON.stringify({v:1,n:tm.name,f:tm.form,s:tm.slots.map(sl=>[sl.g||'',sl.t2||'',sl.t3||'',sl.eq||'auto',sl.hs||'auto',sl.pt||'',(sl.tl||[]).map(x=>[x.k||'',x.q||'善本']),(sl.fx||[]).filter(Boolean),(sl.tln||[]).filter(x=>typeof x==='string')])}))}
@@ -2574,7 +2575,7 @@ function showView(v){if(!VIEWS.includes(v))v='battle';try{if(location.hash!=='#'
   document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));}
 function route(){const h=(location.hash||'#battle').slice(1);const v=VIEWS.includes(h)?h:'battle';if(v==='backup')try{renderExport()}catch(e){}
   document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));}
-if('serviceWorker' in navigator&&/\.github\.io$/.test(location.hostname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator&&/\.github\.io$|\.pages\.dev$/.test(location.hostname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 addEventListener('offline',()=>{try{arToast('目前沒有網路連線，可繼續使用，資料為上次開啟時的版本')}catch(e){}});addEventListener('load',()=>{if(navigator.onLine===false)setTimeout(()=>{try{arToast('目前沒有網路連線，資料為上次開啟時的版本')}catch(e){}},800)});
 function toTopInit(){const b=document.createElement('button');b.type='button';b.className='to-top';b.setAttribute('aria-label','回到頂端');b.title='回到頂端';b.textContent='▲';b.tabIndex=-1;document.body.appendChild(b);
   b.onclick=()=>{scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});const q=document.querySelector('header nav a.on')||document.getElementById('qAll');q&&q.focus&&q.focus({preventScroll:true})};
