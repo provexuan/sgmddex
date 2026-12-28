@@ -27,6 +27,7 @@
 <style>
 .qhl{background:color-mix(in srgb,var(--gold) 38%,transparent);color:inherit;border-radius:3px;padding:0 1px}
 .tself-w{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center}.tself-w.noimg{grid-template-columns:minmax(0,1fr)}
+@media(min-width:901px){.sticky-h.fits{overflow:visible}.sticky-h.fits thead th{position:sticky;top:0;z-index:3;background:var(--panel);box-shadow:0 1px 0 var(--line)}}
 .g-radar{max-width:320px;margin:0 auto 10px}.g-radar svg{display:block;width:100%;height:auto}
 .rkd{font-size:11px;font-weight:700;margin-left:4px}.rkd.up{color:var(--green)}.rkd.dn{color:var(--red)}.rkd.nw{color:var(--gold)}
 /* VOICE: 軍師案頭的工具，冷靜、精確，像兵書的批註
@@ -407,7 +408,7 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <p class="note" id="rkCount" style="align-self:end;margin:0;min-height:36px;display:flex;align-items:center"></p>
 <div style="align-self:end;justify-self:end"><button type="button" class="sm" data-fltreset="r">重設條件</button></div>
 </div>
-<div class="scroll"><table class="stack" id="rkT"></table></div>
+<div class="scroll sticky-h"><table class="stack" id="rkT"></table></div>
 <p class="note">回合平均會依戰法的生效回合計算，例如奇數、偶數回合不同效果、第 4 回合起才發動、累積層數後才發動。「事件觸發」的戰法以自身可達成的次數估算：自身每回合造成或受到傷害約 4 次、施加負面效果約 1.5 次；同一武將的戰法互相觸發（如草船借箭與機變無窮）會一併計入。標示「依隊伍」的戰法（如太平餘響、臨機制勝）取決於隊友的主動戰法或異常狀態，排行不列數值，請在「隊伍」或「對戰試算」查看。＊ 為發動率未載明，以 35% 估算。</p>
 </div>
 </section>
@@ -440,7 +441,7 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <label>賽季<select id="gSeasonF"><option value="">全部</option></select></label>
 </div>
 <div class="row own-row"><label class="chk"><input type="checkbox" id="gImg">顯示圖片</label><label class="chk"><input type="checkbox" id="gOwn">只看已擁有</label><span class="note" id="gOwnN"></span><label class="sort-l">武將等級<select id="gLv"><option value="50">50 級</option><option value="45">45 級</option><option value="40">40 級</option><option value="35">35 級</option><option value="30">30 級</option><option value="25">25 級</option><option value="20">20 級</option><option value="15">15 級</option><option value="10">10 級</option><option value="5">5 級</option></select></label><label class="sort-l sort-l2">排序<select id="gSortSel"><option value="star:-1">星級高至低</option><option value="wu:-1">武力高至低</option><option value="zhi:-1">智力高至低</option><option value="tong:-1">統率高至低</option><option value="xian:-1">先攻高至低</option><option value="name:1">名稱</option></select></label><button type="button" class="sm" id="gCsv">匯出 CSV</button><button type="button" class="sm" data-fltreset="g">重設條件</button></div>
-<div id="gCmpBox"></div><div class="scroll card" style="padding:6px 12px"><table class="stack" id="gT"></table></div><div id="gCmpBar" class="cmp-bar" hidden></div>
+<div id="gCmpBox"></div><div class="scroll card sticky-h" style="padding:6px 12px"><table class="stack" id="gT"></table></div><div id="gCmpBar" class="cmp-bar" hidden></div>
 </section>
 
 <section class="view" id="v-terms">
@@ -531,6 +532,7 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <div id="spBox"></div></div>
 <div class="card"><h3>最近更新</h3>
 <ul class="upd">
+<li><b>12/29</b><span>電腦版的戰法排行與武將圖鑑，往下捲動時表頭會固定在上方</span></li>
 <li><b>12/29</b><span>單體試算可產生分享連結，對方開啟即載入相同設定</span></li>
 <li><b>12/29</b><span>網路不穩時會自動重試載入圖鑑資料</span></li>
 <li><b>12/29</b><span>加入手機主畫面後，長按圖示可直接開啟對戰試算、隊伍與圖鑑</span></li>
@@ -538,7 +540,6 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <li><b>12/29</b><span>隊伍與單體試算的武將欄位顯示頭像</span></li>
 <li><b>12/29</b><span>手機切換頁面時，上方分頁會自動捲到目前頁面</span></li>
 <li><b>12/29</b><span>戰法圖鑑、戰法排行與武將圖鑑可依目前條件匯出 CSV</span></li>
-<li><b>12/29</b><span>搜尋戰法與武將時標示符合的關鍵字，輸入框的建議清單也會標示</span></li>
 </ul></div></div>
 </div>
 </section>
@@ -1477,6 +1478,9 @@ function tacSeries(t,env,LV=10){const dummy={wu:1,zhi:0},o=tacTL(t,env,{solo:tru
   const segs=segC.filter(c=>c>0),wMax=Math.max(0,...o.segW.flat());return{t,p:['指揮','被動'].includes(t.type)&&!o.tp&&wMax>0&&wMax<1?wMax*100:probAt(t,10),est:o.est,trig:o.tp!=null,dep:o.dep,note:o.note,cast,segs,heal,redOne:reds.reduce((a,c)=>a+c.v*100*c.n,0),avg,S}}
 /* 戰法排行名次變化：與上一個不同的排名設定比較 */
 let RK_LAST=null,RK_CMP=null;
+/* 表格夠寬時（桌機）讓表頭在捲動時固定在畫面上方；表格比畫面寬時維持左右捲動 */
+function stickyFit(){document.querySelectorAll('.sticky-h').forEach(w=>{const t=w.querySelector('table');if(!t)return;w.classList.remove('fits');if(innerWidth>900&&t.scrollWidth<=w.clientWidth+1)w.classList.add('fits')})}
+addEventListener('resize',()=>{clearTimeout(stickyFit._t);stickyFit._t=setTimeout(stickyFit,150)});
 function rank(){
   const q=$('rkQ').value.trim(),ty=$('rkT2').value,f=$('rkF').value,sr=$('rkSrc').value,qu=$('rkQu').value,by=$('rkS').value,N=+$('rkN').value,showImg=$('rkImg').checked;
   const NS=[...new Set([...document.querySelectorAll('.rkNs:checked')].map(x=>+x.value).concat([N]))].sort((a,b)=>a-b);
@@ -1498,6 +1502,7 @@ function rank(){
   $('rkT').innerHTML=`<thead><tr><th>排名</th>${showImg?'<th></th>':''}<th>戰法</th><th>類型</th><th class="n">發動率</th><th class="n">每次發動</th>${NS.map(n=>`<th class="n${n===N?' on':''}">前 ${n} 回合</th>`).join('')}<th>逐回合${lab}（第 1–8 回合）</th></tr></thead><tbody>`+
    rows.slice(0,300).map(x=>{const im=showImg&&img(x.t.id);const pv=RK_CMP&&RK_CMP.m[x.t.id],dl=!RK_CMP?'':pv==null?'<span class="rkd nw" title="上一個設定未列入">新</span>':pv>x.rk?`<span class="rkd up" title="上一個設定第 ${pv} 名">▲${pv-x.rk}</span>`:pv<x.rk?`<span class="rkd dn" title="上一個設定第 ${pv} 名">▼${x.rk-pv}</span>`:'';const each=x.segs.length>1&&new Set(x.segs.map(Math.round)).size>1?x.segs.map(v).join('／'):'';
     return`<tr><td class="nw">${x.rk}${dl}</td>${showImg?`<td>${im?`<img class="ava" alt="" loading="lazy" decoding="async" src="${esc(im)}">`:''}</td>`:''}<td><span class="nwi">${ownBtnT(x.t)}<button class="link" data-goto="${esc(x.t.id)}">${esc(x.t.name)}</button></span>${x.t.owner?' <span class="note">'+esc(x.t.owner)+'</span>':''}${x.t.prep?' <span class="note">準備</span>':''}${x.note?'<br><span class="note">'+esc(x.note)+'</span>':''}</td><td class="nw">${esc(x.t.type)}・${esc(x.t.attr)}</td><td class="n">${x.dep?'依隊伍':x.trig?'事件觸發':x.p==null?'未載明'+(x.est?'＊':''):x.p.toFixed(1)+'%'}</td><td class="n">${each?`<span class="dmgc">✕${each}</span>${x.heal||x.redOne?'<br>'+cell(0,x.heal,x.redOne):''}`:cell(x.cast,x.heal,x.redOne)}</td>${NS.map(n=>`<td class="n${n===N?' on':''}">${cell(x.avg(n,'dmg'),x.avg(n,'hl'),x.avg(n,'rd'))}</td>`).join('')}<td data-l="逐回合${lab}">${spark(x)}</td></tr>`}).join('')+'</tbody>';
+  stickyFit();
 }
 /* 對戰試算的韜略：與「隊伍」頁相同的規則，套用到每位武將（未收錄效果的韜略只顯示名稱） */
 function btTlAdd(S,gs,lv,campB){const add=S.slots.map(()=>({}));const RW=rowsOf(S.form),rowAt=i=>RW?(RW[i]==='F'?'front':'back'):'';
@@ -2497,6 +2502,7 @@ function renderGenerals(){
   $('gT').innerHTML='<thead><tr>'+H.map(([k,n])=>`<th${['star','wu','zhi','tong','xian','gWu'].includes(k)?' class="n"':''}${k?` data-sort="${k}" tabindex="0" role="button"${gSort.k===k?` aria-sort="${gSort.d>0?'ascending':'descending'}"`:''}`:''}>${n}${k&&gSort.k===k?(gSort.d>0?' ▲':' ▼'):''}</th>`).join('')+'</tr></thead><tbody>'+
   xs.map(g=>{const im=showImg&&img(g.id);return`<tr id="gr-${esc(g.id)}">${showImg?`<td>${im?`<img class="ava" alt="" loading="lazy" decoding="async" src="${esc(im)}">`:''}</td>`:''}<td class="nw">${ownBtnG(g.id)}<b>${esc(g.name)}</b>${g.season?' <span class="note">'+esc(g.season)+'</span>':''}${g.note?'<br><span class="note">'+esc(g.note)+'</span>':''}<br><button type="button" class="link g-lk" data-glink="${esc(g.id)}">複製連結</button></td><td class="n">${g.star}</td><td>${esc(g.camp)}</td><td>${esc(g.arm)}</td>${['wu','zhi','tong','xian'].map(k=>`<td class="n">${atLv(g,k,GL)??'—'}</td>`).join('')}<td class="n g-gr" data-l="成長值">${g.gWu==null?'—':[g.gWu,g.gZhi,g.gTong,g.gXian].map(v=>'<span class="nwi">'+(+v).toFixed(2)+'</span>').join(' / ')}</td><td class="nw">${tById(g.selfTactic)?`<button class="link" data-goto="${esc(g.selfTactic)}">${esc(tn(g.selfTactic))}</button>`:''}</td><td data-l="定位">${esc(roles(g).join('、'))}${(()=>{const ms=metaOfG(g.id);return ms.length?'<div class="g-meta">'+ms.map((x,k)=>{const sl=x[0].slots.find(y=>y.g===g.id);return'<span class="nwi">'+metaBtn(x,[sl.t2,sl.t3].filter(Boolean).join('、'))+(k<ms.length-1?'、':'')+'</span>'}).join('')+'</div>':''})()}</td><td><div class="row g-act"><button class="sm" data-use-ga="${esc(g.id)}" title="設為單體試算的攻方">攻方</button><button class="sm" data-use-gd="${esc(g.id)}" title="設為單體試算的守方">守方</button><button class="sm" data-edit-g="${esc(g.id)}">編輯</button><button type="button" class="sm cmp-g${GCMP.includes(g.id)?' on':''}" data-gcmp="${esc(g.id)}" aria-pressed="${GCMP.includes(g.id)}">${GCMP.includes(g.id)?'✓ 比較':'比較'}</button></div></td></tr>`}).join('')+(xs.length?'':`<tr><td colspan="${H.length}">${emptyHint('g',['gQ','gCamp','gArm','gStar','gRole','gSeasonF','gOwn'],G.filter(g=>!visG(g)&&sHas(g.name+'\n'+tn(g.selfTactic),q)&&(!c||g.camp===c)&&(!a||g.arm===a)&&(!s||String(g.star)===s)&&(!r||roles(g).includes(r))&&(!se||g.season===se)&&(!$('gOwn').checked||ownG(g.id))).length)}</td></tr>`)+'</tbody>';
   qMark($('gT'),q);
+  stickyFit();
 }
 
 /* ---------- 編輯表單 ---------- */
@@ -2659,7 +2665,7 @@ function renderTerms(){if(!TERMS._tl){TERMS._tl=1;for(const t of Object.values(T
 }
 const VIEWS=['battle','calc','team','rank','tactics','generals','terms','gacha','arena','formula','backup','feedback'];
 /* 導覽列標示目前分頁；手機上導覽列可左右捲動，切換頁面時把目前分頁捲到可見範圍內，不影響頁面上下位置 */
-function navOn(v){document.querySelectorAll('#nav a').forEach(a=>{const on=a.getAttribute('href')==='#'+v;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+function navOn(v){setTimeout(stickyFit,0);document.querySelectorAll('#nav a').forEach(a=>{const on=a.getAttribute('href')==='#'+v;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   const nv=$('nav'),ta=nv&&nv.querySelector('a.on');if(ta&&nv.scrollWidth>nv.clientWidth){const l=ta.offsetLeft-nv.offsetLeft,r=l+ta.offsetWidth;if(l<nv.scrollLeft||r>nv.scrollLeft+nv.clientWidth)nv.scrollTo({left:Math.max(0,l-(nv.clientWidth-ta.offsetWidth)/2),behavior:'smooth'})}}
 function showView(v){if(!VIEWS.includes(v))v='battle';try{if(location.hash!=='#'+v){history.replaceState(Object.assign({},history.state||{},{sy:Math.round(scrollY)}),'');history.pushState(null,'','#'+v)}}catch(e){}
   document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));navOn(v);}
