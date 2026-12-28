@@ -521,6 +521,7 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <div id="spBox"></div></div>
 <div class="card"><h3>最近更新</h3>
 <ul class="upd">
+<li><b>12/29</b><span>手機切換頁面時，上方分頁會自動捲到目前頁面</span></li>
 <li><b>12/29</b><span>戰法圖鑑、戰法排行與武將圖鑑可依目前條件匯出 CSV</span></li>
 <li><b>12/29</b><span>搜尋戰法與武將時標示符合的關鍵字</span></li>
 <li><b>12/28</b><span>對戰試算可將雙方隊伍與戰果存成圖片</span></li>
@@ -528,7 +529,6 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <li><b>12/28</b><span>新增 Cloudflare 版網站，分享連結與離線使用皆支援</span></li>
 <li><b>12/25</b><span>隊伍或對戰有重複戰法時顯示提示</span></li>
 <li><b>12/25</b><span>演武與主流隊伍可依賽季篩選</span></li>
-<li><b>12/25</b><span>戰法說明用字統一為「機率」</span></li>
 </ul></div></div>
 </div>
 </section>
@@ -2634,10 +2634,13 @@ function renderTerms(){if(!TERMS._tl){TERMS._tl=1;for(const t of Object.values(T
   $('tmList').innerHTML=groups.map(g=>`<div class="card"><h3 style="margin-top:0">${esc(g)}</h3>${xs.filter(t=>t[0]===g).map(t=>`<div class="termrow"><b>${esc(t[1])}</b><div>${esc(t[2])}${t[3]?`<div class="note">${esc(t[3])}</div>`:''}</div></div>`).join('')}</div>`).join('')||'<p class="note">沒有符合條件的詞條。</p>';
 }
 const VIEWS=['battle','calc','team','rank','tactics','generals','terms','gacha','arena','formula','backup','feedback'];
+/* 導覽列標示目前分頁；手機上導覽列可左右捲動，切換頁面時把目前分頁捲到可見範圍內，不影響頁面上下位置 */
+function navOn(v){document.querySelectorAll('#nav a').forEach(a=>{const on=a.getAttribute('href')==='#'+v;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  const nv=$('nav'),ta=nv&&nv.querySelector('a.on');if(ta&&nv.scrollWidth>nv.clientWidth){const l=ta.offsetLeft-nv.offsetLeft,r=l+ta.offsetWidth;if(l<nv.scrollLeft||r>nv.scrollLeft+nv.clientWidth)nv.scrollTo({left:Math.max(0,l-(nv.clientWidth-ta.offsetWidth)/2),behavior:'smooth'})}}
 function showView(v){if(!VIEWS.includes(v))v='battle';try{if(location.hash!=='#'+v){history.replaceState(Object.assign({},history.state||{},{sy:Math.round(scrollY)}),'');history.pushState(null,'','#'+v)}}catch(e){}
-  document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));}
+  document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));navOn(v);}
 function route(){const h=(location.hash||'#battle').slice(1);const v=VIEWS.includes(h)?h:'battle';if(v==='backup')try{renderExport()}catch(e){}
-  document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));}
+  document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));navOn(v);}
 if('serviceWorker' in navigator&&/\.github\.io$|\.pages\.dev$/.test(location.hostname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 addEventListener('offline',()=>{try{arToast('目前沒有網路連線，可繼續使用，資料為上次開啟時的版本')}catch(e){}});addEventListener('load',()=>{if(navigator.onLine===false)setTimeout(()=>{try{arToast('目前沒有網路連線，資料為上次開啟時的版本')}catch(e){}},800)});
 function toTopInit(){const b=document.createElement('button');b.type='button';b.className='to-top';b.setAttribute('aria-label','回到頂端');b.title='回到頂端';b.textContent='▲';b.tabIndex=-1;document.body.appendChild(b);
