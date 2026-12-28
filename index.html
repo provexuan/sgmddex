@@ -522,7 +522,7 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <div id="spBox"></div></div>
 <div class="card"><h3>最近更新</h3>
 <ul class="upd">
-<li><b>12/29</b><span>隊伍頁的武將欄位顯示頭像</span></li>
+<li><b>12/29</b><span>隊伍與單體試算的武將欄位顯示頭像</span></li>
 <li><b>12/29</b><span>手機切換頁面時，上方分頁會自動捲到目前頁面</span></li>
 <li><b>12/29</b><span>戰法圖鑑、戰法排行與武將圖鑑可依目前條件匯出 CSV</span></li>
 <li><b>12/29</b><span>搜尋戰法與武將時標示符合的關鍵字，輸入框的建議清單也會標示</span></li>
@@ -872,8 +872,8 @@ function fillTacticList(){$('dl-t').innerHTML=T.filter(t=>visT(t)).map(t=>`<opti
 function calc(){
   const aLv=num($('aLv').value,50),dLv=num($('dLv').value,50),tlv=num($('tLv').value,10);
   const A=sideStats(PA,'a',aLv),D=sideStats(PD,'d',dLv);
-  $('aInfo').textContent=A?`${A.g.camp}・${A.g.arm}兵｜Lv${aLv}`:'請選擇武將';
-  $('dInfo').textContent=D?`${D.g.camp}・${D.g.arm}兵｜Lv${dLv}`:'請選擇武將';
+  const infoH=(X,lv)=>{if(!X)return '請選擇武將';const gi=IMG[X.g.id];return `<span class="tself-w${gi?'':' noimg'}">${gi?`<img class="ava" alt="" loading="lazy" decoding="async" src="${esc(gi)}">`:''}<span>${esc(X.g.camp)}・${esc(X.g.arm)}兵｜Lv${lv}</span></span>`};
+  $('aInfo').innerHTML=infoH(A,aLv);$('dInfo').innerHTML=infoH(D,dLv);
   if(!A||!D){$('rBig').textContent='—';return}
   const list=[['self',tById(A.g.selfTactic)],['t2',tByName($('aT2').value.trim())],['t3',tByName($('aT3').value.trim())],['normal',NORMAL]].filter(x=>x[1]);
   const effs=list.flatMap(([,t])=>parseEffects(t));
