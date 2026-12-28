@@ -303,7 +303,7 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 </section>
 
 <section class="view" id="v-calc">
-<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h2 style="margin:0">單體試算</h2><button class="sm" id="cShare" type="button">分享</button></div>
+<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h2 style="margin:0">單體試算</h2><div class="row" style="gap:6px"><button class="sm" id="cSwap" type="button">交換攻守</button><button class="sm" id="cShare" type="button">分享</button></div></div>
 <div class="grid">
 <div class="stackc">
 <div class="card"><h3>攻方武將</h3>
@@ -532,6 +532,7 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <div id="spBox"></div></div>
 <div class="card"><h3>最近更新</h3>
 <ul class="upd">
+<li><b>12/29</b><span>單體試算新增交換攻守</span></li>
 <li><b>12/29</b><span>電腦版的戰法排行與武將圖鑑，往下捲動時表頭會固定在上方</span></li>
 <li><b>12/29</b><span>單體試算可產生分享連結，對方開啟即載入相同設定</span></li>
 <li><b>12/29</b><span>網路不穩時會自動重試載入圖鑑資料</span></li>
@@ -539,7 +540,6 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <li><b>12/29</b><span>分享網址到 LINE、Discord 等平臺時會顯示網站預覽圖</span></li>
 <li><b>12/29</b><span>隊伍與單體試算的武將欄位顯示頭像</span></li>
 <li><b>12/29</b><span>手機切換頁面時，上方分頁會自動捲到目前頁面</span></li>
-<li><b>12/29</b><span>戰法圖鑑、戰法排行與武將圖鑑可依目前條件匯出 CSV</span></li>
 </ul></div></div>
 </div>
 </section>
@@ -1239,6 +1239,10 @@ $('rkCsv').onclick=()=>{const tb=$('rkT');if(!tb||!tb.tBodies[0]||!tb.tBodies[0]
   const hd=[...tb.tHead.rows[0].cells].flatMap((c,k)=>{const f=tb.tBodies[0].rows[0].cells[k];return f&&f.querySelector('[data-goto]')?[tx(c),'武將']:[tx(c)]});
   const L=[hd].concat([...tb.tBodies[0].rows].map(r=>[...r.cells].flatMap(cell))).map(r=>r.map(q).join(','));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\r\n')],{type:'text/csv'}));a.download='戰法排行_'+$('rkLv').value+'級.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);arToast('已下載 CSV')};
+/* 單體試算交換攻守：武將與等級、加點、裝備、馬匹等成對欄位互換；攻方專用的戰法與增益維持不變 */
+$('cSwap').onclick=()=>{const t=PA.id;PA.id=PD.id;PD.id=t;PA.fill();PD.fill();
+  for(const k of CALC_IDS){if(k[0]!=='a')continue;const o='d'+k.slice(1);if(!CALC_IDS.includes(o)||!$(k)||!$(o))continue;const v=$(k).value;$(k).value=$(o).value;$(o).value=v}
+  calc();saveCalc();arToast('已交換攻守方')};
 $('cShare').onclick=()=>{saveCalc();let o='{}';try{o=localStorage.getItem('sgmdCalc2')||'{}'}catch(e){}copyLink(SITE_URL+'?calc='+b64e(o)+'#calc','已複製單體試算連結')};
 $('btPng').onclick=()=>btPng();
 $('tmPng').onclick=()=>{const t=TEAMS[TCUR];pngSave(640,t.name||'隊伍',c=>pngTeam(c,36,t.name,t.form,t.slots))};
