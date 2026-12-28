@@ -404,7 +404,7 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 
 <!-- ===== 戰法圖鑑 ===== -->
 <section class="view" id="v-tactics">
-<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">戰法圖鑑 <span class="note" id="tCount"></span></h2><button class="pri" id="tNew">新增自訂戰法</button></div>
+<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">戰法圖鑑 <span class="note" id="tCount"></span></h2><div class="row" style="gap:6px"><button class="sm" id="tCsv" type="button">匯出 CSV</button><button class="pri" id="tNew">新增自訂戰法</button></div></div>
 <div class="filters f7">
 <label>搜尋<input id="fQ" type="search" placeholder="戰法、武將或關鍵字"></label>
 <label>品質<select id="fQual"><option value="">全部</option><option>橙</option><option>紫</option><option>藍</option></select></label>
@@ -521,7 +521,7 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <div id="spBox"></div></div>
 <div class="card"><h3>最近更新</h3>
 <ul class="upd">
-<li><b>12/29</b><span>戰法排行與武將圖鑑可依目前條件匯出 CSV</span></li>
+<li><b>12/29</b><span>戰法圖鑑、戰法排行與武將圖鑑可依目前條件匯出 CSV</span></li>
 <li><b>12/29</b><span>搜尋戰法與武將時標示符合的關鍵字</span></li>
 <li><b>12/28</b><span>對戰試算可將雙方隊伍與戰果存成圖片</span></li>
 <li><b>12/28</b><span>隊伍頁可將隊伍存成圖片</span></li>
@@ -1197,6 +1197,11 @@ async function pngSave(H,name,draw){const cv=document.createElement('canvas');cv
   cv.toBlob(b=>{if(!b){arToast('無法產生圖片');return}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=(name||'隊伍').replace(/[\\/:*?"<>|]/g,'_')+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);arToast('已下載圖片')},'image/png')}
 /* 戰法排行匯出 CSV：依目前篩選與排序輸出表格，Excel 可直接開啟（UTF-8 BOM） */
 /* 武將圖鑑匯出 CSV：依目前篩選、排序與等級輸出 */
+/* 戰法圖鑑匯出 CSV：依目前篩選結果輸出戰法資料與說明 */
+$('tCsv').onclick=()=>{const ids=[...document.querySelectorAll('#tList article.tc')].map(a=>a.id.slice(3)),xs=ids.map(tById).filter(Boolean);if(!xs.length){arToast('目前沒有可匯出的資料');return}
+  const q=x=>'"'+String(x??'').replace(/\s+/g,' ').trim().replace(/"/g,'""')+'"',SN={inherit:'傳承戰法',self:'武將自帶',other:'其他'};
+  const L=[['戰法','品質','類型','屬性','發動率','來源','武將','賽季','說明'],...xs.map(t=>[t.name,t.quality,t.type,t.attr,t.probMin==null?'未載明':(t.probMin===t.probMax?t.probMin+'%':t.probMin+'%→'+t.probMax+'%'),SN[srcOf(t)]||srcOf(t),t.owner,t.season,t.desc])].map(r=>r.map(q).join(','));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\r\n')],{type:'text/csv'}));a.download='戰法圖鑑.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);arToast('已下載 CSV')};
 $('gCsv').onclick=()=>{const tb=$('gT');if(!tb||!tb.tBodies[0]||!tb.tBodies[0].rows.length){arToast('目前沒有可匯出的資料');return}
   const q=x=>'"'+String(x).replace(/\s+/g,' ').trim().replace(/"/g,'""')+'"',tx=c=>c?(c.innerText??c.textContent):'',H=[...tb.tHead.rows[0].cells].map(c=>tx(c).replace(/[▲▼]/g,'').trim());
   const hd=['武將','賽季',...H.slice(2,10),'自帶戰法','定位','主流隊伍'];
