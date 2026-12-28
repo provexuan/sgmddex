@@ -1184,7 +1184,7 @@ async function pngTeam(c,y0,title,form,slots,tc){const W=c.canvas.width,F=PNG_F,
     if(ims[i]){const im=ims[i],r=Math.max(pw/im.width,ph/im.height),w=im.width*r,h=im.height*r;c.save();c.beginPath();c.rect(px,py,pw,ph);c.clip();c.drawImage(im,px+(pw-w)/2,py,w,h);c.restore()}
     c.strokeStyle='#b8913f';c.strokeRect(px,py,pw,ph);
     const tx=px+pw+16,tw=x+cw-16-tx;c.fillStyle='#a8a191';c.font=`500 18px ${F}`;c.fillText(rw[i]==='F'?'前排':'後排',tx,py+4);
-    c.fillStyle='#f3dfa6';c.font=`900 30px ${F}`;let nm=g?g.name:'未選擇';while(c.measureText(nm).width>tw&&nm.length>1)nm=nm.slice(0,-1);c.fillText(nm,tx,py+34);
+    c.fillStyle='#f3dfa6';let nm=g?g.name:'未選擇',fs=30;c.font=`900 ${fs}px ${F}`;while(c.measureText(nm).width>tw&&fs>20){fs-=2;c.font=`900 ${fs}px ${F}`}while(c.measureText(nm).width>tw&&nm.length>1)nm=nm.slice(0,-1);c.fillText(nm,tx,py+34+(30-fs)/2);
     if(g){c.fillStyle='#a8a191';c.font=`500 17px ${F}`;c.fillText(`${g.camp||''} ${g.arm||''}`.trim(),tx,py+78)}
     [[g&&(tById(g.selfTactic)||{}).name,'自帶'],[sl.t2,'戰法二'],[sl.t3,'戰法三']].forEach(([n,lb],k)=>{const yy=py+ph+24+k*62,t=n&&tByName(n);c.fillStyle='#2f343c';c.beginPath();c.roundRect(x+16,yy,cw-32,50,10);c.fill();
       c.fillStyle='#a8a191';c.font=`500 15px ${F}`;c.fillText(lb,x+30,yy+16);
