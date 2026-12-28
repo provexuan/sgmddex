@@ -17,6 +17,7 @@
 <link rel="preload" href="data/img.json" as="fetch" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
 <style>
+.qhl{background:color-mix(in srgb,var(--gold) 38%,transparent);color:inherit;border-radius:3px;padding:0 1px}
 .g-radar{max-width:320px;margin:0 auto 10px}.g-radar svg{display:block;width:100%;height:auto}
 .rkd{font-size:11px;font-weight:700;margin-left:4px}.rkd.up{color:var(--green)}.rkd.dn{color:var(--red)}.rkd.nw{color:var(--gold)}
 /* VOICE: 軍師案頭的工具，冷靜、精確，像兵書的批註
@@ -520,6 +521,7 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <div id="spBox"></div></div>
 <div class="card"><h3>最近更新</h3>
 <ul class="upd">
+<li><b>12/29</b><span>搜尋戰法與武將時標示符合的關鍵字</span></li>
 <li><b>12/28</b><span>對戰試算可將雙方隊伍與戰果存成圖片</span></li>
 <li><b>12/28</b><span>隊伍頁可將隊伍存成圖片</span></li>
 <li><b>12/28</b><span>新增 Cloudflare 版網站，分享連結與離線使用皆支援</span></li>
@@ -527,7 +529,6 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <li><b>12/25</b><span>演武與主流隊伍可依賽季篩選</span></li>
 <li><b>12/25</b><span>戰法說明用字統一為「機率」</span></li>
 <li><b>12/24</b><span>新增最佳陣形建議與戰法替換建議</span></li>
-<li><b>12/24</b><span>搜尋支援簡體字</span></li>
 </ul></div></div>
 </div>
 </section>
@@ -2351,6 +2352,10 @@ function emptyHint(kind,ids,hidden){const cs=ids.map(id=>{const el=$(id);if(!el)
     const lb=(el.closest('label')?.firstChild?.textContent||'').trim()||'條件',v=el.type==='checkbox'?lb:el.tagName==='SELECT'?el.selectedOptions[0]?.textContent:`「${el.value.trim()}」`;return `<button type="button" class="sm" data-fltclr="${id}">清除${el.type==='checkbox'?'「'+esc(lb)+'」':esc(lb)+'：'+esc(v)}</button>`}).filter(Boolean);
   const hid=hidden?`<p class="note" style="margin:0 0 8px">另有 ${hidden} 筆符合，但不在目前的賽季範圍或品質顯示設定內，可在頁首調整。</p>`:'';
   return `<div class="empty-hint"><p class="note" style="margin:0 0 8px">沒有符合條件的${kind==='t'?'戰法':'武將'}。</p>${hid}${cs.length?`<div class="row" style="gap:8px;margin:0">${cs.join('')}${cs.length>1?`<button type="button" class="sm" data-fltreset="${kind}">全部清除</button>`:''}</div>`:''}</div>`}
+/* 搜尋關鍵字標示：在結果的文字中以 <mark> 標出符合處（含簡繁對照），不改動按鈕與輸入欄 */
+function qMark(root,q){q=sNorm((q||'').trim());if(!root||!q)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('button,select,option,input,textarea,mark,script,style')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}),ns=[];while(w.nextNode())ns.push(w.currentNode);
+  for(const n of ns){const t=n.nodeValue,nt=sNorm(t);if(nt.length!==t.length)continue;let k=nt.indexOf(q);if(k<0)continue;const f=document.createDocumentFragment();let p=0;
+    while(k>=0){f.append(t.slice(p,k));const m=document.createElement('mark');m.className='qhl';m.textContent=t.slice(k,k+q.length);f.append(m);p=k+q.length;k=nt.indexOf(q,p)}f.append(t.slice(p));n.replaceWith(f)}}
 function renderTactics(){
   const q=$('fQ').value.trim(),qu=$('fQual').value,ty=$('fType').value,at=$('fAttr').value,sr=$('fSrc').value,se=$('fSeason').value,showImg=$('fImg').checked;
   const xs=T.filter(t=>visT(t)&&sHas(t.name+'\n'+(t.owner||'')+'\n'+t.desc,q)&&(!qu||t.quality===qu)&&(!ty||t.type===ty)&&(!at||t.attr===at)&&(!sr||(sr==='mirror'?isMir(t):srcOf(t)===sr))&&(!se||t.season===se)&&(!$('fOwn').checked||ownT(t))&&effOk(t,$('fEff').value));
@@ -2365,6 +2370,7 @@ function renderTactics(){
     <div class="chips"><span class="chip">${esc(t.type)}</span><span class="chip">${esc(t.attr)}</span><span class="chip">發動率 ${esc(p)}</span>${t.owner?(og?`<button class="chip link" data-gotog="${esc(og.id)}">${esc(t.owner)} 自帶</button>`:'<span class="chip">'+esc(t.owner)+' 自帶</span>'):''}${isMir(t)?'<span class="chip mir" title="演武中會出現這個戰法的鏡本，可裝在其他武將身上，不能裝回原武將">演武有鏡本</span>':''}${srcOf(t)==='other'?'<span class="chip">其他來源</span>':''}${t.yan?`<span class="chip" title="原戰法：${esc(t.yan.base)}">衍義・${esc(t.yan.route)}</span>`:''}${t.season?'<span class="chip">'+esc(t.season)+'</span>':''}${t.note?'<span class="chip">'+esc(t.note)+'</span>':''}</div>
     <p>${lvHtml(termify(lvText(t.desc,+$('fLv').value)))}</p>${(()=>{const ms=metaOfT(t);return ms.length?`<p class="note" style="margin:4px 0 0">主流隊伍使用：${ms.slice(0,4).map(x=>metaBtn(x)).join('、')}${ms.length>4?` 等 ${ms.length} 隊`:''}</p>`:''})()}${(t.segs||[]).length?'<div class="chips">'+t.segs.map(s=>`<span class="chip">${esc(s.kind)} ${s.min===s.max?s.min:s.min+'→'+s.max}%${s.targets>1?' ×'+s.targets+'人':''}${s.hits>1?' ×'+s.hits+'次':''}${s.cond?'（條件）':''}</span>`).join('')+'</div>':''}
     </div></div><div class="row tc-act"><button class="sm" data-use-t="${esc(t.id)}">${isMir(t)?'原武將試算':'用於試算'}</button>${isMir(t)?`<button class="sm" data-use-m="${esc(t.id)}">鏡本試算</button>`:''}<button class="sm" data-edit-t="${esc(t.id)}">編輯</button><button class="sm" data-tlink="${esc(t.id)}" title="複製這個戰法的連結">連結</button></div></article>`}).join('')||emptyHint('t',['fQ','fQual','fType','fAttr','fSrc','fSeason','fEff','fOwn'],T.filter(t=>!visT(t)&&sHas(t.name+'\n'+(t.owner||'')+'\n'+t.desc,q)&&(!qu||t.quality===qu)&&(!ty||t.type===ty)&&(!at||t.attr===at)&&(!sr||(sr==='mirror'?isMir(t):srcOf(t)===sr))&&(!se||t.season===se)&&(!$('fOwn').checked||ownT(t))&&effOk(t,$('fEff').value)).length);
+  qMark($('tList'),q);
 }
 function goGeneral(id){rcAdd('g',id);['gQ','gCamp','gArm','gStar','gRole','gSeasonF'].forEach(k=>$(k).value='');$('gOwn').checked=false;const g=G.find(x=>x.id===id);if(g&&!visG(g)){$('gBP').checked=true;if(sn(g)>VIS.season)$('gSeason').value=sn(g);onVis()}showView('generals');renderGenerals();
   setTimeout(()=>{const el=$('gr-'+id);if(el){el.scrollIntoView({block:'center'});el.classList.add('hl');setTimeout(()=>el.classList.remove('hl'),1600)}},60)}
@@ -2446,6 +2452,7 @@ function renderGenerals(){
   const H=[...(showImg?[['','']]:[]),['name','武將'],['star','星'],['camp','陣營'],['arm','兵種'],['wu','武力'],['zhi','智力'],['tong','統率'],['xian','先攻'],['gWu','成長<br>武/智/統/先'],['selfTactic','自帶戰法'],['role','定位／主流隊伍'],['','']];
   $('gT').innerHTML='<thead><tr>'+H.map(([k,n])=>`<th${['star','wu','zhi','tong','xian','gWu'].includes(k)?' class="n"':''}${k?` data-sort="${k}" tabindex="0" role="button"${gSort.k===k?` aria-sort="${gSort.d>0?'ascending':'descending'}"`:''}`:''}>${n}${k&&gSort.k===k?(gSort.d>0?' ▲':' ▼'):''}</th>`).join('')+'</tr></thead><tbody>'+
   xs.map(g=>{const im=showImg&&img(g.id);return`<tr id="gr-${esc(g.id)}">${showImg?`<td>${im?`<img class="ava" alt="" loading="lazy" decoding="async" src="${esc(im)}">`:''}</td>`:''}<td class="nw">${ownBtnG(g.id)}<b>${esc(g.name)}</b>${g.season?' <span class="note">'+esc(g.season)+'</span>':''}${g.note?'<br><span class="note">'+esc(g.note)+'</span>':''}<br><button type="button" class="link g-lk" data-glink="${esc(g.id)}">複製連結</button></td><td class="n">${g.star}</td><td>${esc(g.camp)}</td><td>${esc(g.arm)}</td>${['wu','zhi','tong','xian'].map(k=>`<td class="n">${atLv(g,k,GL)??'—'}</td>`).join('')}<td class="n g-gr" data-l="成長值">${g.gWu==null?'—':[g.gWu,g.gZhi,g.gTong,g.gXian].map(v=>'<span class="nwi">'+(+v).toFixed(2)+'</span>').join(' / ')}</td><td class="nw">${tById(g.selfTactic)?`<button class="link" data-goto="${esc(g.selfTactic)}">${esc(tn(g.selfTactic))}</button>`:''}</td><td data-l="定位">${esc(roles(g).join('、'))}${(()=>{const ms=metaOfG(g.id);return ms.length?'<div class="g-meta">'+ms.map((x,k)=>{const sl=x[0].slots.find(y=>y.g===g.id);return'<span class="nwi">'+metaBtn(x,[sl.t2,sl.t3].filter(Boolean).join('、'))+(k<ms.length-1?'、':'')+'</span>'}).join('')+'</div>':''})()}</td><td><div class="row g-act"><button class="sm" data-use-ga="${esc(g.id)}" title="設為單體試算的攻方">攻方</button><button class="sm" data-use-gd="${esc(g.id)}" title="設為單體試算的守方">守方</button><button class="sm" data-edit-g="${esc(g.id)}">編輯</button><button type="button" class="sm cmp-g${GCMP.includes(g.id)?' on':''}" data-gcmp="${esc(g.id)}" aria-pressed="${GCMP.includes(g.id)}">${GCMP.includes(g.id)?'✓ 比較':'比較'}</button></div></td></tr>`}).join('')+(xs.length?'':`<tr><td colspan="${H.length}">${emptyHint('g',['gQ','gCamp','gArm','gStar','gRole','gSeasonF','gOwn'],G.filter(g=>!visG(g)&&sHas(g.name+'\n'+tn(g.selfTactic),q)&&(!c||g.camp===c)&&(!a||g.arm===a)&&(!s||String(g.star)===s)&&(!r||roles(g).includes(r))&&(!se||g.season===se)&&(!$('gOwn').checked||ownG(g.id))).length)}</td></tr>`)+'</tbody>';
+  qMark($('gT'),q);
 }
 
 /* ---------- 編輯表單 ---------- */
