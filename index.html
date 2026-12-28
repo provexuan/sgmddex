@@ -395,7 +395,7 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <label>戰法等級<select id="rkLv"><option value="10">10 級</option><option value="9">9 級</option><option value="8">8 級</option><option value="7">7 級</option><option value="6">6 級</option><option value="5">5 級</option><option value="4">4 級</option><option value="3">3 級</option><option value="2">2 級</option><option value="1">1 級</option></select></label>
 <div class="rk-chk" style="align-self:end"><label class="chk"><input type="checkbox" id="rkImg">顯示圖片</label><label class="chk"><input type="checkbox" id="rkOwn">只看已擁有</label></div>
 <p class="note" id="rkCount" style="align-self:end;margin:0;min-height:36px;display:flex;align-items:center"></p>
-<div style="align-self:end;justify-self:end"><button type="button" class="sm" data-fltreset="r">重設條件</button></div>
+<div class="row" style="align-self:end;justify-self:end;gap:6px"><button type="button" class="sm" id="rkCsv">匯出 CSV</button><button type="button" class="sm" data-fltreset="r">重設條件</button></div>
 </div>
 <div class="scroll"><table class="stack" id="rkT"></table></div>
 <p class="note">回合平均會依戰法的生效回合計算，例如奇數、偶數回合不同效果、第 4 回合起才發動、累積層數後才發動。「事件觸發」的戰法以自身可達成的次數估算：自身每回合造成或受到傷害約 4 次、施加負面效果約 1.5 次；同一武將的戰法互相觸發（如草船借箭與機變無窮）會一併計入。標示「依隊伍」的戰法（如太平餘響、臨機制勝）取決於隊友的主動戰法或異常狀態，排行不列數值，請在「隊伍」或「對戰試算」查看。＊ 為發動率未載明，以 35% 估算。</p>
@@ -521,6 +521,7 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <div id="spBox"></div></div>
 <div class="card"><h3>最近更新</h3>
 <ul class="upd">
+<li><b>12/29</b><span>戰法排行可依目前條件匯出 CSV</span></li>
 <li><b>12/29</b><span>搜尋戰法與武將時標示符合的關鍵字</span></li>
 <li><b>12/28</b><span>對戰試算可將雙方隊伍與戰果存成圖片</span></li>
 <li><b>12/28</b><span>隊伍頁可將隊伍存成圖片</span></li>
@@ -528,7 +529,6 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <li><b>12/25</b><span>隊伍或對戰有重複戰法時顯示提示</span></li>
 <li><b>12/25</b><span>演武與主流隊伍可依賽季篩選</span></li>
 <li><b>12/25</b><span>戰法說明用字統一為「機率」</span></li>
-<li><b>12/24</b><span>新增最佳陣形建議與戰法替換建議</span></li>
 </ul></div></div>
 </div>
 </section>
@@ -1195,6 +1195,13 @@ async function pngSave(H,name,draw){const cv=document.createElement('canvas');cv
   const bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#2a2f36');bg.addColorStop(1,'#17191d');c.fillStyle=bg;c.fillRect(0,0,1200,H);
   await draw(c);c.fillStyle='#6a6f77';c.font=`500 16px ${PNG_F}`;c.textBaseline='top';c.textAlign='right';c.fillText('證明的三謀圖鑑',1152,H-38);c.textAlign='left';
   cv.toBlob(b=>{if(!b){arToast('無法產生圖片');return}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=(name||'隊伍').replace(/[\\/:*?"<>|]/g,'_')+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);arToast('已下載圖片')},'image/png')}
+/* 戰法排行匯出 CSV：依目前篩選與排序輸出表格，Excel 可直接開啟（UTF-8 BOM） */
+$('rkCsv').onclick=()=>{const tb=$('rkT');if(!tb||!tb.tBodies[0]||!tb.tBodies[0].rows.length){arToast('目前沒有可匯出的資料');return}
+  const q=x=>'"'+String(x).replace(/\s+/g,' ').trim().replace(/"/g,'""')+'"',tx=c=>c.innerText??c.textContent;
+  const cell=c=>{const g=c.querySelector('[data-goto]');if(g){const t=tById(g.dataset.goto);return [tx(g),(t&&t.owner)||'']}const sp=c.querySelectorAll('.spk i[title]');if(sp.length)return [[...sp].map(i=>i.title.replace(/^.*：/,'')).join('／')];return [tx(c).replace(/[▲▼]\s*\d*|新$/g,'')]};
+  const hd=[...tb.tHead.rows[0].cells].flatMap((c,k)=>{const f=tb.tBodies[0].rows[0].cells[k];return f&&f.querySelector('[data-goto]')?[tx(c),'武將']:[tx(c)]});
+  const L=[hd].concat([...tb.tBodies[0].rows].map(r=>[...r.cells].flatMap(cell))).map(r=>r.map(q).join(','));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\r\n')],{type:'text/csv'}));a.download='戰法排行_'+$('rkLv').value+'級.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);arToast('已下載 CSV')};
 $('btPng').onclick=()=>btPng();
 $('tmPng').onclick=()=>{const t=TEAMS[TCUR];pngSave(640,t.name||'隊伍',c=>pngTeam(c,36,t.name,t.form,t.slots))};
 /* 對戰試算存成圖片：我方、戰果、敵方 */
