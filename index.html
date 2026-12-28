@@ -429,7 +429,7 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <label>定位<select id="gRole"><option value="">全部</option></select></label>
 <label>賽季<select id="gSeasonF"><option value="">全部</option></select></label>
 </div>
-<div class="row own-row"><label class="chk"><input type="checkbox" id="gImg">顯示圖片</label><label class="chk"><input type="checkbox" id="gOwn">只看已擁有</label><span class="note" id="gOwnN"></span><label class="sort-l">武將等級<select id="gLv"><option value="50">50 級</option><option value="45">45 級</option><option value="40">40 級</option><option value="35">35 級</option><option value="30">30 級</option><option value="25">25 級</option><option value="20">20 級</option><option value="15">15 級</option><option value="10">10 級</option><option value="5">5 級</option></select></label><label class="sort-l sort-l2">排序<select id="gSortSel"><option value="star:-1">星級高至低</option><option value="wu:-1">武力高至低</option><option value="zhi:-1">智力高至低</option><option value="tong:-1">統率高至低</option><option value="xian:-1">先攻高至低</option><option value="name:1">名稱</option></select></label><button type="button" class="sm" data-fltreset="g">重設條件</button></div>
+<div class="row own-row"><label class="chk"><input type="checkbox" id="gImg">顯示圖片</label><label class="chk"><input type="checkbox" id="gOwn">只看已擁有</label><span class="note" id="gOwnN"></span><label class="sort-l">武將等級<select id="gLv"><option value="50">50 級</option><option value="45">45 級</option><option value="40">40 級</option><option value="35">35 級</option><option value="30">30 級</option><option value="25">25 級</option><option value="20">20 級</option><option value="15">15 級</option><option value="10">10 級</option><option value="5">5 級</option></select></label><label class="sort-l sort-l2">排序<select id="gSortSel"><option value="star:-1">星級高至低</option><option value="wu:-1">武力高至低</option><option value="zhi:-1">智力高至低</option><option value="tong:-1">統率高至低</option><option value="xian:-1">先攻高至低</option><option value="name:1">名稱</option></select></label><button type="button" class="sm" id="gCsv">匯出 CSV</button><button type="button" class="sm" data-fltreset="g">重設條件</button></div>
 <div id="gCmpBox"></div><div class="scroll card" style="padding:6px 12px"><table class="stack" id="gT"></table></div><div id="gCmpBar" class="cmp-bar" hidden></div>
 </section>
 
@@ -521,7 +521,7 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <div id="spBox"></div></div>
 <div class="card"><h3>最近更新</h3>
 <ul class="upd">
-<li><b>12/29</b><span>戰法排行可依目前條件匯出 CSV</span></li>
+<li><b>12/29</b><span>戰法排行與武將圖鑑可依目前條件匯出 CSV</span></li>
 <li><b>12/29</b><span>搜尋戰法與武將時標示符合的關鍵字</span></li>
 <li><b>12/28</b><span>對戰試算可將雙方隊伍與戰果存成圖片</span></li>
 <li><b>12/28</b><span>隊伍頁可將隊伍存成圖片</span></li>
@@ -1196,6 +1196,14 @@ async function pngSave(H,name,draw){const cv=document.createElement('canvas');cv
   await draw(c);c.fillStyle='#6a6f77';c.font=`500 16px ${PNG_F}`;c.textBaseline='top';c.textAlign='right';c.fillText('證明的三謀圖鑑',1152,H-38);c.textAlign='left';
   cv.toBlob(b=>{if(!b){arToast('無法產生圖片');return}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=(name||'隊伍').replace(/[\\/:*?"<>|]/g,'_')+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);arToast('已下載圖片')},'image/png')}
 /* 戰法排行匯出 CSV：依目前篩選與排序輸出表格，Excel 可直接開啟（UTF-8 BOM） */
+/* 武將圖鑑匯出 CSV：依目前篩選、排序與等級輸出 */
+$('gCsv').onclick=()=>{const tb=$('gT');if(!tb||!tb.tBodies[0]||!tb.tBodies[0].rows.length){arToast('目前沒有可匯出的資料');return}
+  const q=x=>'"'+String(x).replace(/\s+/g,' ').trim().replace(/"/g,'""')+'"',tx=c=>c?(c.innerText??c.textContent):'',H=[...tb.tHead.rows[0].cells].map(c=>tx(c).replace(/[▲▼]/g,'').trim());
+  const hd=['武將','賽季',...H.slice(2,10),'自帶戰法','定位','主流隊伍'];
+  const rows=[...tb.tBodies[0].rows].map(r=>{const c=[...r.cells],m=c[11];const pos=m?[...m.childNodes].filter(n=>n.nodeType===3).map(n=>n.nodeValue).join('').trim():'';
+    return [tx(c[1].querySelector('b')),tx(c[1].querySelector('.note')),...c.slice(2,10).map(tx),tx(c[10]),pos,m?[...m.querySelectorAll('[data-meta]')].map(tx).join('、'):'']});
+  const L=[hd,...rows].map(r=>r.map(q).join(','));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\r\n')],{type:'text/csv'}));a.download='武將圖鑑_'+($('gLv').value||50)+'級.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);arToast('已下載 CSV')};
 $('rkCsv').onclick=()=>{const tb=$('rkT');if(!tb||!tb.tBodies[0]||!tb.tBodies[0].rows.length){arToast('目前沒有可匯出的資料');return}
   const q=x=>'"'+String(x).replace(/\s+/g,' ').trim().replace(/"/g,'""')+'"',tx=c=>c.innerText??c.textContent;
   const cell=c=>{const g=c.querySelector('[data-goto]');if(g){const t=tById(g.dataset.goto);return [tx(g),(t&&t.owner)||'']}const sp=c.querySelectorAll('.spk i[title]');if(sp.length)return [[...sp].map(i=>i.title.replace(/^.*：/,'')).join('／')];return [tx(c).replace(/[▲▼]\s*\d*|新$/g,'')]};
