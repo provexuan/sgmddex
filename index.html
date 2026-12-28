@@ -302,6 +302,7 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 </section>
 
 <section class="view" id="v-calc">
+<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h2 style="margin:0">單體試算</h2><button class="sm" id="cShare" type="button">分享</button></div>
 <div class="grid">
 <div class="stackc">
 <div class="card"><h3>攻方武將</h3>
@@ -530,6 +531,7 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <div id="spBox"></div></div>
 <div class="card"><h3>最近更新</h3>
 <ul class="upd">
+<li><b>12/29</b><span>單體試算可產生分享連結，對方開啟即載入相同設定</span></li>
 <li><b>12/29</b><span>網路不穩時會自動重試載入圖鑑資料</span></li>
 <li><b>12/29</b><span>加入手機主畫面後，長按圖示可直接開啟對戰試算、隊伍與圖鑑</span></li>
 <li><b>12/29</b><span>分享網址到 LINE、Discord 等平臺時會顯示網站預覽圖</span></li>
@@ -537,7 +539,6 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <li><b>12/29</b><span>手機切換頁面時，上方分頁會自動捲到目前頁面</span></li>
 <li><b>12/29</b><span>戰法圖鑑、戰法排行與武將圖鑑可依目前條件匯出 CSV</span></li>
 <li><b>12/29</b><span>搜尋戰法與武將時標示符合的關鍵字，輸入框的建議清單也會標示</span></li>
-<li><b>12/28</b><span>對戰試算可將雙方隊伍與戰果存成圖片</span></li>
 </ul></div></div>
 </div>
 </section>
@@ -935,6 +936,16 @@ function detail0(x,ctx,CM){
 }
 const CALC_IDS=['cMode','aEq','aHorse','dEq','dHorse','aEqWu','aEqZhi','aEqTong','aEqXian','aHsWu','aHsZhi','aHsTong','aHsXian','dEqWu','dEqZhi','dEqTong','dEqXian','dHsWu','dHsZhi','dHsTong','dHsXian','aCamp','dCamp','aTeam','aArmB','dArmB','aPtWu','aPtZhi','aPtTong','aPtXian','dPtWu','dPtZhi','dPtTong','dPtXian','aT2','aT3','aLv','dLv','tLv','aTroop','xInc','xCrit','xQm','dUp','dRed','xOther','tTgt'];
 const CALC_CHK=['dGuard','aWeak','aYao','xCtrOff','stAuto','dFire','dFlood','dStorm','dFear','dStarve','dAttr','dNeg'];
+/* 單體試算分享：把目前的攻守方與設定編成連結，對方開啟後載入相同設定 */
+function calcImportFromUrl(){let code=null;try{code=new URLSearchParams(location.search).get('calc')}catch(e){}if(!code)return;
+  try{const o=JSON.parse(b64d(code)),r={};if(!o||typeof o!=='object')throw 0;
+    for(const k of ['a','d'])if(typeof o[k]==='string'&&o[k].length<=40)r[k]=o[k];
+    for(const k of CALC_IDS)if(typeof o[k]==='string'&&o[k].length<=80)r[k]=o[k];
+    for(const k of CALC_CHK)if(typeof o['c_'+k]==='boolean')r['c_'+k]=o['c_'+k];
+    const miss=['a','d'].filter(k=>r[k]&&!G.find(g=>g.id===r[k])).length;
+    localStorage.setItem('sgmdCalc2',JSON.stringify(r));history.replaceState(null,'',location.pathname+'#calc');
+    setTimeout(()=>arToast('已載入分享的單體試算設定'+(miss?`，其中 ${miss} 位武將已不在資料庫中`:'')),300)}
+  catch(e){try{history.replaceState(null,'',location.pathname+'#calc')}catch(_){}setTimeout(()=>arToast('分享連結無法讀取，可能已損壞'),300)}}
 function saveCalc(){if(window.__bkLock)return;try{const o={a:PA.id,d:PD.id};for(const k of CALC_IDS)o[k]=$(k).value;for(const k of CALC_CHK)if($(k))o['c_'+k]=$(k).checked;localStorage.setItem('sgmdCalc2',JSON.stringify(o))}catch(e){}}
 function loadCalc(){try{return JSON.parse(localStorage.getItem('sgmdCalc2')||'null')}catch(e){return null}}
 
@@ -1227,6 +1238,7 @@ $('rkCsv').onclick=()=>{const tb=$('rkT');if(!tb||!tb.tBodies[0]||!tb.tBodies[0]
   const hd=[...tb.tHead.rows[0].cells].flatMap((c,k)=>{const f=tb.tBodies[0].rows[0].cells[k];return f&&f.querySelector('[data-goto]')?[tx(c),'武將']:[tx(c)]});
   const L=[hd].concat([...tb.tBodies[0].rows].map(r=>[...r.cells].flatMap(cell))).map(r=>r.map(q).join(','));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\r\n')],{type:'text/csv'}));a.download='戰法排行_'+$('rkLv').value+'級.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);arToast('已下載 CSV')};
+$('cShare').onclick=()=>{saveCalc();let o='{}';try{o=localStorage.getItem('sgmdCalc2')||'{}'}catch(e){}copyLink(SITE_URL+'?calc='+b64e(o)+'#calc','已複製單體試算連結')};
 $('btPng').onclick=()=>btPng();
 $('tmPng').onclick=()=>{const t=TEAMS[TCUR];pngSave(640,t.name||'隊伍',c=>pngTeam(c,36,t.name,t.form,t.slots))};
 /* 對戰試算存成圖片：我方、戰果、敵方 */
@@ -2670,7 +2682,7 @@ function initUI(){a11yLabels();toTopInit();ownLoad();try{if(matchMedia('(hover:h
   $('gRole').innerHTML+=allRoles().map(r=>`<option>${esc(r)}</option>`).join('');
   $('tLv').innerHTML=Array.from({length:10},(_,i)=>`<option${i===9?' selected':''}>${i+1}</option>`).join('');
   const hasImg=Object.keys(IMG).length>0;['fImg','gImg'].forEach(k=>{$(k).checked=hasImg;$(k).disabled=!hasImg;if(!hasImg)$(k).parentElement.insertAdjacentHTML('beforeend','<span class="note">（圖片尚未匯入）</span>')});
-  const sv=loadCalc()||{};
+  calcImportFromUrl();const sv=loadCalc()||{};
   PA=picker($('pk-a'),sv.a||'wj_guanyu',()=>{recPts(PA,'a');fillEq(PA,'a');calc()});PD=picker($('pk-d'),sv.d||'wj_caoren',()=>{recPts(PD,'d');fillEq(PD,'d');calc()});
   if(sv.aPtWu==null){recPts(PA,'a');recPts(PD,'d')}if(sv.aEqWu==null){fillEq(PA,'a');fillEq(PD,'d')}
   for(const k of CALC_IDS)if(sv[k]!=null&&$(k))$(k).value=sv[k];for(const k of CALC_CHK)if(typeof sv['c_'+k]==='boolean'&&$(k))$(k).checked=sv['c_'+k];
