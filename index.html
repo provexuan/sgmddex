@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
 <style>
 .qhl{background:color-mix(in srgb,var(--gold) 38%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+.tself-w{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center}.tself-w.noimg{grid-template-columns:minmax(0,1fr)}
 .g-radar{max-width:320px;margin:0 auto 10px}.g-radar svg{display:block;width:100%;height:auto}
 .rkd{font-size:11px;font-weight:700;margin-left:4px}.rkd.up{color:var(--green)}.rkd.dn{color:var(--red)}.rkd.nw{color:var(--gold)}
 /* VOICE: 軍師案頭的工具，冷靜、精確，像兵書的批註
@@ -521,6 +522,7 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <div id="spBox"></div></div>
 <div class="card"><h3>最近更新</h3>
 <ul class="upd">
+<li><b>12/29</b><span>隊伍頁的武將欄位顯示頭像</span></li>
 <li><b>12/29</b><span>手機切換頁面時，上方分頁會自動捲到目前頁面</span></li>
 <li><b>12/29</b><span>戰法圖鑑、戰法排行與武將圖鑑可依目前條件匯出 CSV</span></li>
 <li><b>12/29</b><span>搜尋戰法與武將時標示符合的關鍵字，輸入框的建議清單也會標示</span></li>
@@ -528,7 +530,6 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <li><b>12/28</b><span>隊伍頁可將隊伍存成圖片</span></li>
 <li><b>12/28</b><span>新增 Cloudflare 版網站，分享連結與離線使用皆支援</span></li>
 <li><b>12/25</b><span>隊伍或對戰有重複戰法時顯示提示</span></li>
-<li><b>12/25</b><span>演武與主流隊伍可依賽季篩選</span></li>
 </ul></div></div>
 </div>
 </section>
@@ -1087,7 +1088,7 @@ function tmCalc(){
   let TB=0,TM=0,TH=0,EB=0,EM=0;const reds=[];
   const rows=tm.slots.map((sl,i)=>{const g=gs[i];if(!g){$('tself-'+i).textContent='';return null}
     const st=stats[i],fe=form[1][i]||{},a=add[i];a.crit=(a.crit||0)+(fe.crit||0);a.qm=(a.qm||0)+(fe.qm||0);a.dodge=(a.dodge||0)+(fe.dodge||0);if(fe.tong)st.tong+=fe.tong;st.tong+=a.tong||0;st.wu+=a.wu||0;st.zhi+=a.zhi||0;st.xian+=a.xian||0;{const b=TBF[i];st.wu+=b.wu;st.zhi+=b.zhi;st.tong+=b.tong}
-    const self=tById(g.selfTactic);$('tself-'+i).innerHTML=`${esc(g.camp)}・${esc(g.arm)}兵｜自帶：${self?`<button class="link" data-goto="${esc(self.id)}">${esc(self.name)}</button>`:'—'}${self&&[sl.t2,sl.t3].includes(self.name)?'<br><span class="txt-red">自帶戰法的鏡本不能裝回原武將</span>':''}`;
+    const self=tById(g.selfTactic),gi=IMG[g.id];$('tself-'+i).innerHTML=`<div class="tself-w${gi?'':' noimg'}">${gi?`<img class="ava" alt="" loading="lazy" decoding="async" src="${esc(gi)}">`:''}<div>${esc(g.camp)}・${esc(g.arm)}兵｜自帶：${self?`<button class="link" data-goto="${esc(self.id)}">${esc(self.name)}</button>`:'—'}${self&&[sl.t2,sl.t3].includes(self.name)?'<br><span class="txt-red">自帶戰法的鏡本不能裝回原武將</span>':''}</div></div>`;
     const tacs=[self,tByName(sl.t2),tByName(sl.t3),NORMAL].filter(Boolean);
     const effs=tacs.flatMap(t=>parseEffects(t));
     const s={inc:(fe.inc||0)+ai+(a.inc||0),incB:a.incB||0,incM:a.incM||0,incN:a.incN||0,incC:a.incC||0,probA:a.probA||0,probC:a.probC||0,red:(fe.red||0)+ar+(a.red||0)+(diffArm?0:0),redB:a.redB||0,redM:a.redM||0,pj:a.pj||0,crit:a.crit||0,dodge:a.dodge||0,steal:a.steal||0,mind:a.mind||0,qm:a.qm||0,kp:a.kp||0,incA:a.incA||0};
