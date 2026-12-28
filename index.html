@@ -281,7 +281,7 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 
 <!-- ===== 傷害試算 ===== -->
 <section class="view" id="v-battle">
-<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h2 style="margin:0">對戰試算</h2><div class="row" style="gap:6px"><button class="sm" id="btSwap" type="button">交換攻守</button><button class="sm" id="btShare" type="button">分享</button><button class="sm" id="btClear" type="button">清空</button></div></div>
+<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h2 style="margin:0">對戰試算</h2><div class="row" style="gap:6px"><button class="sm" id="btSwap" type="button">交換攻守</button><button class="sm" id="btShare" type="button">分享</button><button class="sm" id="btPng" type="button" title="存成圖片" aria-label="存成圖片">存圖</button><button class="sm" id="btClear" type="button">清空</button></div></div>
 <div class="ar-add" id="btShareBox" hidden style="margin:0 0 10px"><input id="btShareUrl" type="text" readonly aria-label="對戰分享連結"><button class="sm" id="btShareCopy" type="button">複製連結</button><button class="sm" id="btShareTxt" type="button">複製文字</button></div>
 <div class="rp" id="btRep"></div>
 <details class="adv card" id="vsBox"><summary>以攻方隊伍對戰全部主流隊伍</summary><div id="vsMeta"><p class="note">以目前攻方的武將、戰法、韜略與加點，分別擔任攻方與守方，與每支主流隊伍各打一場，列出勝負與雙方剩餘兵力。</p><button type="button" class="pri" id="vsGo">開始對戰</button></div></details>
@@ -520,6 +520,7 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <div id="spBox"></div></div>
 <div class="card"><h3>最近更新</h3>
 <ul class="upd">
+<li><b>12/28</b><span>對戰試算可將雙方隊伍與戰果存成圖片</span></li>
 <li><b>12/28</b><span>隊伍頁可將隊伍存成圖片</span></li>
 <li><b>12/28</b><span>新增 Cloudflare 版網站，分享連結與離線使用皆支援</span></li>
 <li><b>12/25</b><span>隊伍或對戰有重複戰法時顯示提示</span></li>
@@ -527,7 +528,6 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <li><b>12/25</b><span>戰法說明用字統一為「機率」</span></li>
 <li><b>12/24</b><span>新增最佳陣形建議與戰法替換建議</span></li>
 <li><b>12/24</b><span>搜尋支援簡體字</span></li>
-<li><b>12/24</b><span>武將比較加入能力雷達圖</span></li>
 </ul></div></div>
 </div>
 </section>
@@ -1171,28 +1171,42 @@ function tmInit(){tmLoad();tmImportFromUrl();
   $('tmMCBox').addEventListener('click',e=>{const x=e.target.closest('[data-mcnew]');if(x)metaToTeam(+x.dataset.mcnew)});
   $('tmPow').onclick=()=>{const b=$('tmPowBox');b.hidden=!b.hidden;$('tmPow').setAttribute('aria-expanded',String(!b.hidden));if(!b.hidden){b.innerHTML='<p class="note" style="margin:8px 0 0">計算中…</p>';setTimeout(tmPowRender,20)}};
   $('tmPowBox').addEventListener('click',e=>{const x=e.target.closest('[data-powsel]');if(x){TCUR=+x.dataset.powsel;tmRenderSlots();$('tmSel').scrollIntoView&&$('tmSel').scrollIntoView({block:'center'})}});
-  /* 隊伍存成圖片：以 canvas 繪製武將頭像、站位與戰法，下載為 PNG */
-$('tmPng').onclick=async()=>{const t=TEAMS[TCUR],fk=fkOf(t.form),rw=rowsOf(fk)||'FBB',W=1200,H=640,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
-  const F='"Microsoft JhengHei","微軟正黑體","Noto Sans TC",sans-serif';try{await document.fonts.ready}catch(e){}
-  const ld=src=>new Promise(r=>{if(!src)return r(null);const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=src});
-  const bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#2a2f36');bg.addColorStop(1,'#17191d');c.fillStyle=bg;c.fillRect(0,0,W,H);
-  c.fillStyle='#d8b25a';c.font=`900 40px ${F}`;c.textBaseline='top';c.fillText(t.name||'未命名',48,36);
-  c.fillStyle='#a8a191';c.font=`500 22px ${F}`;c.textAlign='right';c.fillText((FORMS[fk]||[fk])[0]||'',W-48,48);c.textAlign='left';
-  const QC={橙:'#e8a33c',紫:'#b57be0',藍:'#5fa3e0'},cw=(W-96-48)/3,ims=await Promise.all(t.slots.map(sl=>ld(sl.g&&IMG[sl.g])));
-  t.slots.forEach((sl,i)=>{const x=48+i*(cw+24),y=110,g=G.find(z=>z.id===sl.g);
-    c.fillStyle='#20242a';c.strokeStyle='#3b414a';c.lineWidth=2;c.beginPath();c.roundRect(x,y,cw,470,14);c.fill();c.stroke();
+  /* 隊伍存成圖片：以 canvas 繪製武將頭像、站位與戰法，下載為 PNG（隊伍頁與對戰試算共用） */
+const PNG_F='"Microsoft JhengHei","微軟正黑體","Noto Sans TC",sans-serif';
+const pngLoad=src=>new Promise(r=>{if(!src)return r(null);const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=src});
+async function pngTeam(c,y0,title,form,slots,tc){const W=c.canvas.width,F=PNG_F,fk=fkOf(form),rw=rowsOf(fk)||'FBB';
+  c.textBaseline='top';c.fillStyle=tc||'#d8b25a';c.font=`900 36px ${F}`;let tt=title||'未命名';while(c.measureText(tt).width>W-360&&tt.length>1)tt=tt.slice(0,-1);c.fillText(tt,48,y0);
+  c.fillStyle='#a8a191';c.font=`500 22px ${F}`;c.textAlign='right';c.fillText((FORMS[fk]||[fk])[0]||'',W-48,y0+10);c.textAlign='left';
+  const QC={橙:'#e8a33c',紫:'#b57be0',藍:'#5fa3e0'},cw=(W-96-48)/3,ims=await Promise.all(slots.map(sl=>pngLoad(sl&&sl.g&&IMG[sl.g])));
+  slots.forEach((sl,i)=>{sl=sl||{};const x=48+i*(cw+24),y=y0+64,g=G.find(z=>z.id===sl.g);
+    c.fillStyle='#20242a';c.strokeStyle='#3b414a';c.lineWidth=2;c.beginPath();c.roundRect(x,y,cw,460,14);c.fill();c.stroke();
     const pw=150,ph=232,px=x+16,py=y+16;c.fillStyle='#15171b';c.fillRect(px,py,pw,ph);
     if(ims[i]){const im=ims[i],r=Math.max(pw/im.width,ph/im.height),w=im.width*r,h=im.height*r;c.save();c.beginPath();c.rect(px,py,pw,ph);c.clip();c.drawImage(im,px+(pw-w)/2,py,w,h);c.restore()}
     c.strokeStyle='#b8913f';c.strokeRect(px,py,pw,ph);
     const tx=px+pw+16,tw=x+cw-16-tx;c.fillStyle='#a8a191';c.font=`500 18px ${F}`;c.fillText(rw[i]==='F'?'前排':'後排',tx,py+4);
     c.fillStyle='#f3dfa6';c.font=`900 30px ${F}`;let nm=g?g.name:'未選擇';while(c.measureText(nm).width>tw&&nm.length>1)nm=nm.slice(0,-1);c.fillText(nm,tx,py+34);
     if(g){c.fillStyle='#a8a191';c.font=`500 17px ${F}`;c.fillText(`${g.camp||''} ${g.arm||''}`.trim(),tx,py+78)}
-    const ts=[[g&&(tById(g.selfTactic)||{}).name,'自帶'],[sl.t2,'戰法二'],[sl.t3,'戰法三']];
-    ts.forEach(([n,lb],k)=>{const yy=py+ph+24+k*62,tt=n&&tByName(n);c.fillStyle='#2f343c';c.beginPath();c.roundRect(x+16,yy,cw-32,50,10);c.fill();
+    [[g&&(tById(g.selfTactic)||{}).name,'自帶'],[sl.t2,'戰法二'],[sl.t3,'戰法三']].forEach(([n,lb],k)=>{const yy=py+ph+24+k*62,t=n&&tByName(n);c.fillStyle='#2f343c';c.beginPath();c.roundRect(x+16,yy,cw-32,50,10);c.fill();
       c.fillStyle='#a8a191';c.font=`500 15px ${F}`;c.fillText(lb,x+30,yy+16);
-      c.fillStyle=n?(tt&&QC[tt.quality])||'#ece4d2':'#6a6f77';c.font=`700 22px ${F}`;let s2=n||'未設定';const mw=cw-32-90;while(c.measureText(s2).width>mw&&s2.length>1)s2=s2.slice(0,-1);c.fillText(s2,x+96,yy+13)})});
-  c.fillStyle='#6a6f77';c.font=`500 16px ${F}`;c.textAlign='right';c.fillText('證明的三謀圖鑑',W-48,H-38);c.textAlign='left';
-  cv.toBlob(b=>{if(!b){arToast('無法產生圖片');return}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=(t.name||'隊伍').replace(/[\\/:*?"<>|]/g,'_')+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);arToast('已下載隊伍圖片')},'image/png')};
+      c.fillStyle=n?(t&&QC[t.quality])||'#ece4d2':'#6a6f77';c.font=`700 22px ${F}`;let s2=n||'未設定';const mw=cw-32-90;while(c.measureText(s2).width>mw&&s2.length>1)s2=s2.slice(0,-1);c.fillText(s2,x+96,yy+13)})});
+  return y0+64+460}
+async function pngSave(H,name,draw){const cv=document.createElement('canvas');cv.width=1200;cv.height=H;const c=cv.getContext('2d');try{await document.fonts.ready}catch(e){}
+  const bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#2a2f36');bg.addColorStop(1,'#17191d');c.fillStyle=bg;c.fillRect(0,0,1200,H);
+  await draw(c);c.fillStyle='#6a6f77';c.font=`500 16px ${PNG_F}`;c.textBaseline='top';c.textAlign='right';c.fillText('證明的三謀圖鑑',1152,H-38);c.textAlign='left';
+  cv.toBlob(b=>{if(!b){arToast('無法產生圖片');return}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=(name||'隊伍').replace(/[\\/:*?"<>|]/g,'_')+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);arToast('已下載圖片')},'image/png')}
+$('btPng').onclick=()=>btPng();
+$('tmPng').onclick=()=>{const t=TEAMS[TCUR];pngSave(640,t.name||'隊伍',c=>pngTeam(c,36,t.name,t.form,t.slots))};
+/* 對戰試算存成圖片：我方、戰果、敵方 */
+function btPng(){const {B,R}=btSim(),left=[0,1].map(s=>R[s].filter(Boolean).reduce((a,r)=>a+r.left,0)),has=[0,1].map(s=>B[s].team.some(Boolean));
+  if(!has[0]||!has[1]){arToast('請先設定雙方武將');return}
+  const sum=s=>{const rs=R[s].filter(Boolean);return[rs.reduce((a,r)=>a+r.rows.reduce((b,x)=>b+x.dmg,0),0),rs.reduce((a,r)=>a+r.rows.reduce((b,x)=>b+x.heal,0),0),rs.reduce((a,r)=>a+r.rows.reduce((b,x)=>b+x.block,0)+r.prevBase,0),left[s]]},A=sum(0),D=sum(1);
+  const win=left[1]<=0&&left[0]>0?'勝':left[0]<=0&&left[1]>0?'敗':left[0]-left[1]>=0?'優':'劣',sd=BT.sides;
+  pngSave(1320,(sd[0].name||'我方')+' 對 '+(sd[1].name||'敵方'),async c=>{const F=PNG_F;await pngTeam(c,36,'我方'+(sd[0].name?'　'+sd[0].name:''),sd[0].form,sd[0].slots,'#7fd18b');
+    const y=620;c.fillStyle='#1a1d22';c.strokeStyle='#3b414a';c.lineWidth=2;c.beginPath();c.roundRect(48,y,1104,100,14);c.fill();c.stroke();
+    c.textBaseline='middle';c.textAlign='center';c.font=`900 52px ${F}`;c.fillStyle=/勝|優/.test(win)?'#f0cf74':'#9aa0a8';c.fillText(win,128,y+50);
+    const L=['傷害量','治療量','減傷量','剩餘兵力'],cw=(1104-160)/4;L.forEach((l,k)=>{const cx=208+k*cw+cw/2;c.fillStyle='#a8a191';c.font=`500 17px ${F}`;c.fillText(l,cx,y+26);
+      c.font=`700 22px ${F}`;c.fillStyle='#7fd18b';c.fillText(fmtN(A[k]),cx-cw/4,y+64);c.fillStyle='#6a6f77';c.fillText('／',cx,y+64);c.fillStyle='#ff7a6b';c.fillText(fmtN(D[k]),cx+cw/4,y+64)});
+    c.textAlign='left';c.textBaseline='top';await pngTeam(c,760,'敵方'+(sd[1].name?'　'+sd[1].name:''),sd[1].form,sd[1].slots,'#ff7a6b')})}
 $('tmShare').onclick=()=>{const u=SITE_URL+'?team='+tmEncode(TEAMS[TCUR]);$('tmShareUrl').value=u;$('tmShareBox').hidden=false;$('tmShareUrl').select();
     const ok=()=>arToast('已複製分享連結'),fail=()=>arToast('請手動複製上方連結');try{navigator.clipboard.writeText(u).then(ok,fail)}catch(e){fail()}};
   $('tmShareTxt').onclick=()=>{const t=TEAMS[TCUR],fk=fkOf(t.form),rw=rowsOf(fk)||'FBB';const L=[`【${t.name||'未命名'}】${fk}`];t.slots.forEach((sl,i)=>{const g=G.find(x=>x.id===sl.g);if(!g)return;const ts=[(tById(g.selfTactic)||{}).name,sl.t2,sl.t3].filter(Boolean);L.push(`${i+1}. ${rw[i]==='F'?'前排':'後排'} ${g.name}：${ts.join('、')}`)});L.push($('tmShareUrl').value||SITE_URL+'?team='+tmEncode(t));const u=L.join('\n');try{navigator.clipboard.writeText(u).then(()=>arToast('已複製隊伍文字'),()=>arToast('無法複製，請改用複製連結'))}catch(e){arToast('無法複製，請改用複製連結')}};
