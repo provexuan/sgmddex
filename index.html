@@ -530,6 +530,7 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <div id="spBox"></div></div>
 <div class="card"><h3>最近更新</h3>
 <ul class="upd">
+<li><b>12/29</b><span>網路不穩時會自動重試載入圖鑑資料</span></li>
 <li><b>12/29</b><span>加入手機主畫面後，長按圖示可直接開啟對戰試算、隊伍與圖鑑</span></li>
 <li><b>12/29</b><span>分享網址到 LINE、Discord 等平臺時會顯示網站預覽圖</span></li>
 <li><b>12/29</b><span>隊伍與單體試算的武將欄位顯示頭像</span></li>
@@ -537,7 +538,6 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <li><b>12/29</b><span>戰法圖鑑、戰法排行與武將圖鑑可依目前條件匯出 CSV</span></li>
 <li><b>12/29</b><span>搜尋戰法與武將時標示符合的關鍵字，輸入框的建議清單也會標示</span></li>
 <li><b>12/28</b><span>對戰試算可將雙方隊伍與戰果存成圖片</span></li>
-<li><b>12/28</b><span>隊伍頁可將隊伍存成圖片</span></li>
 </ul></div></div>
 </div>
 </section>
@@ -584,7 +584,10 @@ async function save(kind,id,rec){
 async function saveK(){lsSet();if(db&&uid){try{await db.doc('data/users/'+uid+'/settings').set({k:JSON.stringify(K)})}catch(e){setStatus('雲端儲存失敗，已暫存於此瀏覽器')}}}
 function setStatus(extra){$('status').textContent=`已收錄 ${T.length} 個戰法、${G.length} 位武將｜${store==='cloud'?'修改會儲存在您的帳號（僅您可見）':'修改暫存於此瀏覽器'}${extra?'｜'+extra:''}`}
 async function boot(){
-  try{SEED=await fetch('data/seed.json').then(r=>r.json())}catch(e){$('status').textContent='圖鑑資料載入失敗，請重新整理頁面';return}
+  /* 圖鑑資料載入失敗時自動重試兩次（網路不穩時常見），仍失敗才顯示重新載入按鈕 */
+  const getSeed=()=>fetch('data/seed.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+  let sd=null;for(let k=0;k<3&&!sd;k++){try{sd=await getSeed()}catch(e){if(k<2)await new Promise(r=>setTimeout(r,1500*(k+1)))}}
+  if(sd)SEED=sd;else{$('status').innerHTML='圖鑑資料載入失敗，請確認網路連線　<button type="button" class="sm" onclick="location.reload()">重新載入</button>';return}
   try{IMG=await fetch('data/img.json').then(r=>r.ok?r.json():{})}catch(e){IMG={}}
   const l=lsGet();if(l){OV=l.ov||OV;if(l.k&&l.k.c0!=null)K={...DEFK,...l.k}}migK();
   merge();initUI();setStatus();
