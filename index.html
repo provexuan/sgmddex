@@ -523,7 +523,7 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <ul class="upd">
 <li><b>12/29</b><span>手機切換頁面時，上方分頁會自動捲到目前頁面</span></li>
 <li><b>12/29</b><span>戰法圖鑑、戰法排行與武將圖鑑可依目前條件匯出 CSV</span></li>
-<li><b>12/29</b><span>搜尋戰法與武將時標示符合的關鍵字</span></li>
+<li><b>12/29</b><span>搜尋戰法與武將時標示符合的關鍵字，輸入框的建議清單也會標示</span></li>
 <li><b>12/28</b><span>對戰試算可將雙方隊伍與戰果存成圖片</span></li>
 <li><b>12/28</b><span>隊伍頁可將隊伍存成圖片</span></li>
 <li><b>12/28</b><span>新增 Cloudflare 版網站，分享連結與離線使用皆支援</span></li>
@@ -646,7 +646,7 @@ function acShow(inp){AC.el=inp;AC.items=acItems(inp,inp.value);AC.idx=0;
     AC.box.addEventListener('mousedown',e=>{const it=e.target.closest('[data-i]');if(it){e.preventDefault();acPick(+it.dataset.i)}})}
   if(!AC.items.length||document.activeElement!==inp){acHide();return}
   const r=inp.getBoundingClientRect(),wd=inp.dataset.ac==='all'?Math.min(360,innerWidth-16):Math.max(r.width,220),lf=Math.max(8,Math.min(r.left,innerWidth-wd-8));Object.assign(AC.box.style,{left:lf+'px',top:(r.bottom+2)+'px',width:wd+'px',display:'block'});
-  AC.box.innerHTML=AC.items.map((x,i)=>`<div data-i="${i}" class="${i===AC.idx?'on':''}${x.dim?' dim':''}${x.k==='rc'?' rc':''}"><b>${x.own?'<i class="ac-own" title="已擁有">★</i>':''}${esc(x.v)}</b><span>${esc(x.sub)}</span></div>`).join('')}
+  AC.box.innerHTML=AC.items.map((x,i)=>`<div data-i="${i}" class="${i===AC.idx?'on':''}${x.dim?' dim':''}${x.k==='rc'?' rc':''}"><b>${x.own?'<i class="ac-own" title="已擁有">★</i>':''}${esc(x.v)}</b><span>${esc(x.sub)}</span></div>`).join('');qMark(AC.box,inp.value)}
 function acHide(){if(AC.box)AC.box.style.display='none';AC.el=null}
 function acPick(i){const inp=AC.el,x=AC.items[i];if(!inp||!x)return;
   if(inp.dataset.ac==='all'){if(x.k==='rc'){try{localStorage.removeItem(RC_KEY)}catch(e){}acHide();return}acHide();inp.value='';inp.blur();if(x.k==='t')goTactic(x.id);else goGeneral(x.id);return}
