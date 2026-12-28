@@ -368,7 +368,7 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <label>隊伍<select id="tmSel"></select></label>
 <label>名稱<input id="tmName" type="text"></label>
 <label>陣形<select id="tmForm"></select></label>
-<div class="row tm-btns" style="align-items:end;gap:6px"><button class="sm" id="tmNew" type="button">新增</button><button class="sm" id="tmCopy" type="button">複製</button><button class="sm" id="tmDel" type="button">刪除</button><button class="sm" id="tmShare" type="button">分享</button></div>
+<div class="row tm-btns" style="align-items:end;gap:6px"><button class="sm" id="tmNew" type="button">新增</button><button class="sm" id="tmCopy" type="button">複製</button><button class="sm" id="tmDel" type="button">刪除</button><button class="sm" id="tmShare" type="button">分享</button><button class="sm" id="tmPng" type="button">存成圖片</button></div>
 </div>
 <div class="row" style="gap:8px;margin:8px 0 0;align-items:center"><select id="tmMeta" style="width:auto;max-width:100%" aria-label="從主流隊伍建立新隊伍"><option value="">從主流隊伍建立新隊伍…</option></select><button class="sm" id="tmMC" type="button" aria-expanded="false">依持有清單比對主流隊伍</button><button class="sm" id="tmPow" type="button" aria-expanded="false">隊伍強度總覽</button><button class="sm" id="tmFm" type="button" aria-expanded="false">陣形建議</button><button class="sm" id="tmSw" type="button" aria-expanded="false">戰法替換建議</button></div>
 <div id="tmMCBox" hidden></div><div id="tmPowBox" hidden></div><div id="tmFmBox" hidden></div><div id="tmSwBox" hidden></div>
@@ -1171,7 +1171,29 @@ function tmInit(){tmLoad();tmImportFromUrl();
   $('tmMCBox').addEventListener('click',e=>{const x=e.target.closest('[data-mcnew]');if(x)metaToTeam(+x.dataset.mcnew)});
   $('tmPow').onclick=()=>{const b=$('tmPowBox');b.hidden=!b.hidden;$('tmPow').setAttribute('aria-expanded',String(!b.hidden));if(!b.hidden){b.innerHTML='<p class="note" style="margin:8px 0 0">計算中…</p>';setTimeout(tmPowRender,20)}};
   $('tmPowBox').addEventListener('click',e=>{const x=e.target.closest('[data-powsel]');if(x){TCUR=+x.dataset.powsel;tmRenderSlots();$('tmSel').scrollIntoView&&$('tmSel').scrollIntoView({block:'center'})}});
-  $('tmShare').onclick=()=>{const u=SITE_URL+'?team='+tmEncode(TEAMS[TCUR]);$('tmShareUrl').value=u;$('tmShareBox').hidden=false;$('tmShareUrl').select();
+  /* 隊伍存成圖片：以 canvas 繪製武將頭像、站位與戰法，下載為 PNG */
+$('tmPng').onclick=async()=>{const t=TEAMS[TCUR],fk=fkOf(t.form),rw=rowsOf(fk)||'FBB',W=1200,H=640,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+  const F='"Microsoft JhengHei","微軟正黑體","Noto Sans TC",sans-serif';try{await document.fonts.ready}catch(e){}
+  const ld=src=>new Promise(r=>{if(!src)return r(null);const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=src});
+  const bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#2a2f36');bg.addColorStop(1,'#17191d');c.fillStyle=bg;c.fillRect(0,0,W,H);
+  c.fillStyle='#d8b25a';c.font=`900 40px ${F}`;c.textBaseline='top';c.fillText(t.name||'未命名',48,36);
+  c.fillStyle='#a8a191';c.font=`500 22px ${F}`;c.textAlign='right';c.fillText((FORMS[fk]||[fk])[0]||'',W-48,48);c.textAlign='left';
+  const QC={橙:'#e8a33c',紫:'#b57be0',藍:'#5fa3e0'},cw=(W-96-48)/3,ims=await Promise.all(t.slots.map(sl=>ld(sl.g&&IMG[sl.g])));
+  t.slots.forEach((sl,i)=>{const x=48+i*(cw+24),y=110,g=G.find(z=>z.id===sl.g);
+    c.fillStyle='#20242a';c.strokeStyle='#3b414a';c.lineWidth=2;c.beginPath();c.roundRect(x,y,cw,470,14);c.fill();c.stroke();
+    const pw=150,ph=232,px=x+16,py=y+16;c.fillStyle='#15171b';c.fillRect(px,py,pw,ph);
+    if(ims[i]){const im=ims[i],r=Math.max(pw/im.width,ph/im.height),w=im.width*r,h=im.height*r;c.save();c.beginPath();c.rect(px,py,pw,ph);c.clip();c.drawImage(im,px+(pw-w)/2,py,w,h);c.restore()}
+    c.strokeStyle='#b8913f';c.strokeRect(px,py,pw,ph);
+    const tx=px+pw+16,tw=x+cw-16-tx;c.fillStyle='#a8a191';c.font=`500 18px ${F}`;c.fillText(rw[i]==='F'?'前排':'後排',tx,py+4);
+    c.fillStyle='#f3dfa6';c.font=`900 30px ${F}`;let nm=g?g.name:'未選擇';while(c.measureText(nm).width>tw&&nm.length>1)nm=nm.slice(0,-1);c.fillText(nm,tx,py+34);
+    if(g){c.fillStyle='#a8a191';c.font=`500 17px ${F}`;c.fillText(`${g.camp||''} ${g.arm||''}`.trim(),tx,py+78)}
+    const ts=[[g&&(tById(g.selfTactic)||{}).name,'自帶'],[sl.t2,'戰法二'],[sl.t3,'戰法三']];
+    ts.forEach(([n,lb],k)=>{const yy=py+ph+24+k*62,tt=n&&tByName(n);c.fillStyle='#2f343c';c.beginPath();c.roundRect(x+16,yy,cw-32,50,10);c.fill();
+      c.fillStyle='#a8a191';c.font=`500 15px ${F}`;c.fillText(lb,x+30,yy+16);
+      c.fillStyle=n?(tt&&QC[tt.quality])||'#ece4d2':'#6a6f77';c.font=`700 22px ${F}`;let s2=n||'未設定';const mw=cw-32-90;while(c.measureText(s2).width>mw&&s2.length>1)s2=s2.slice(0,-1);c.fillText(s2,x+96,yy+13)})});
+  c.fillStyle='#6a6f77';c.font=`500 16px ${F}`;c.textAlign='right';c.fillText('證明的三謀圖鑑',W-48,H-38);c.textAlign='left';
+  cv.toBlob(b=>{if(!b){arToast('無法產生圖片');return}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=(t.name||'隊伍').replace(/[\\/:*?"<>|]/g,'_')+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);arToast('已下載隊伍圖片')},'image/png')};
+$('tmShare').onclick=()=>{const u=SITE_URL+'?team='+tmEncode(TEAMS[TCUR]);$('tmShareUrl').value=u;$('tmShareBox').hidden=false;$('tmShareUrl').select();
     const ok=()=>arToast('已複製分享連結'),fail=()=>arToast('請手動複製上方連結');try{navigator.clipboard.writeText(u).then(ok,fail)}catch(e){fail()}};
   $('tmShareTxt').onclick=()=>{const t=TEAMS[TCUR],fk=fkOf(t.form),rw=rowsOf(fk)||'FBB';const L=[`【${t.name||'未命名'}】${fk}`];t.slots.forEach((sl,i)=>{const g=G.find(x=>x.id===sl.g);if(!g)return;const ts=[(tById(g.selfTactic)||{}).name,sl.t2,sl.t3].filter(Boolean);L.push(`${i+1}. ${rw[i]==='F'?'前排':'後排'} ${g.name}：${ts.join('、')}`)});L.push($('tmShareUrl').value||SITE_URL+'?team='+tmEncode(t));const u=L.join('\n');try{navigator.clipboard.writeText(u).then(()=>arToast('已複製隊伍文字'),()=>arToast('無法複製，請改用複製連結'))}catch(e){arToast('無法複製，請改用複製連結')}};
   $('tmShareCopy').onclick=()=>{const u=$('tmShareUrl').value;$('tmShareUrl').select();try{navigator.clipboard.writeText(u).then(()=>arToast('已複製分享連結'),()=>{document.execCommand('copy');arToast('已複製分享連結')})}catch(e){document.execCommand('copy');arToast('已複製分享連結')}};

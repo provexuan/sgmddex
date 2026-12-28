@@ -81,3 +81,4 @@
 | release-2026-12-26r | 重複戰法提示後 | 陣形建議預設試算全部站位 |
 | release-2026-12-26s | 陣形建議全部站位後 | 分享連結與離線快取支援 Cloudflare 版 |
 | release-2026-12-28a | 分享連結與離線快取支援 Cloudflare 版後 | Cloudflare 快取與安全標頭 |
+| release-2026-12-28b | Cloudflare 快取標頭後 | 隊伍存成圖片 |
