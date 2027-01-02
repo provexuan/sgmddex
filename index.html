@@ -28,6 +28,7 @@
 .qhl{background:color-mix(in srgb,var(--gold) 38%,transparent);color:inherit;border-radius:3px;padding:0 1px}
 .tself-w{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center}.tself-w.noimg{grid-template-columns:minmax(0,1fr)}
 @media(min-width:901px){.sticky-h.fits{overflow:visible}.sticky-h.fits thead th{position:sticky;top:0;z-index:3;background:var(--panel);box-shadow:0 1px 0 var(--line)}}
+.pv-bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin:0 0 10px;padding:10px 12px;border:1px solid var(--gold);border-radius:10px;background:color-mix(in srgb,var(--gold) 10%,var(--panel));font-size:14px}.pv-bar[hidden]{display:none}
 .g-radar{max-width:320px;margin:0 auto 10px}.g-radar svg{display:block;width:100%;height:auto}
 .rkd{font-size:11px;font-weight:700;margin-left:4px}.rkd.up{color:var(--green)}.rkd.dn{color:var(--red)}.rkd.nw{color:var(--gold)}
 /* VOICE: 軍師案頭的工具，冷靜、精確，像兵書的批註
@@ -293,6 +294,7 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <!-- ===== 傷害試算 ===== -->
 <section class="view" id="v-battle">
 <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h2 style="margin:0">對戰試算</h2><div class="row" style="gap:6px"><button class="sm" id="btSwap" type="button">交換攻守</button><button class="sm" id="btShare" type="button">分享</button><button class="sm" id="btPng" type="button" title="存成圖片" aria-label="存成圖片">存圖</button><button class="sm" id="btClear" type="button">清空</button></div></div>
+<div class="pv-bar" id="btPv" hidden></div>
 <div class="ar-add" id="btShareBox" hidden style="margin:0 0 10px"><input id="btShareUrl" type="text" readonly aria-label="對戰分享連結"><button class="sm" id="btShareCopy" type="button">複製連結</button><button class="sm" id="btShareTxt" type="button">複製文字</button></div>
 <div class="rp" id="btRep"></div>
 <details class="adv card" id="vsBox"><summary>以攻方隊伍對戰全部主流隊伍</summary><div id="vsMeta"><p class="note">以目前攻方的武將、戰法、韜略與加點，分別擔任攻方與守方，與每支主流隊伍各打一場，列出勝負與雙方剩餘兵力。</p><button type="button" class="pri" id="vsGo">開始對戰</button></div></details>
@@ -304,6 +306,7 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 
 <section class="view" id="v-calc">
 <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h2 style="margin:0">單體試算</h2><div class="row" style="gap:6px"><button class="sm" id="cSwap" type="button">交換攻守</button><button class="sm" id="cShare" type="button">分享</button></div></div>
+<div class="pv-bar" id="cPv" hidden></div>
 <div class="grid">
 <div class="stackc">
 <div class="card"><h3>攻方武將</h3>
@@ -532,6 +535,7 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <div id="spBox"></div></div>
 <div class="card"><h3>最近更新</h3>
 <ul class="upd">
+<li><b>1/2</b><span>開啟對戰與單體試算的分享連結時先以預覽顯示，按「取代目前配置」才會存檔</span></li>
 <li><b>12/31</b><span>戰法比較與武將比較可產生分享連結</span></li>
 <li><b>12/29</b><span>單體試算新增交換攻守</span></li>
 <li><b>12/29</b><span>電腦版的戰法排行與武將圖鑑，往下捲動時表頭會固定在上方</span></li>
@@ -539,7 +543,6 @@ html[data-theme=light] .ar-oc{background:rgba(0,0,0,.04)}
 <li><b>12/29</b><span>網路不穩時會自動重試載入圖鑑資料</span></li>
 <li><b>12/29</b><span>加入手機主畫面後，長按圖示可直接開啟對戰試算、隊伍與圖鑑</span></li>
 <li><b>12/29</b><span>分享網址到 LINE、Discord 等平臺時會顯示網站預覽圖</span></li>
-<li><b>12/29</b><span>隊伍與單體試算的武將欄位顯示頭像</span></li>
 </ul></div></div>
 </div>
 </section>
@@ -938,16 +941,21 @@ function detail0(x,ctx,CM){
 const CALC_IDS=['cMode','aEq','aHorse','dEq','dHorse','aEqWu','aEqZhi','aEqTong','aEqXian','aHsWu','aHsZhi','aHsTong','aHsXian','dEqWu','dEqZhi','dEqTong','dEqXian','dHsWu','dHsZhi','dHsTong','dHsXian','aCamp','dCamp','aTeam','aArmB','dArmB','aPtWu','aPtZhi','aPtTong','aPtXian','dPtWu','dPtZhi','dPtTong','dPtXian','aT2','aT3','aLv','dLv','tLv','aTroop','xInc','xCrit','xQm','dUp','dRed','xOther','tTgt'];
 const CALC_CHK=['dGuard','aWeak','aYao','xCtrOff','stAuto','dFire','dFlood','dStorm','dFear','dStarve','dAttr','dNeg'];
 /* 單體試算分享：把目前的攻守方與設定編成連結，對方開啟後載入相同設定 */
-function calcImportFromUrl(){let code=null;try{code=new URLSearchParams(location.search).get('calc')}catch(e){}if(!code)return;
+var CALC_PV=false;
+function calcImportFromUrl(){let code=null;try{code=new URLSearchParams(location.search).get('calc')}catch(e){}if(!code)return null;
   try{const o=JSON.parse(b64d(code)),r={};if(!o||typeof o!=='object')throw 0;
     for(const k of ['a','d'])if(typeof o[k]==='string'&&o[k].length<=40)r[k]=o[k];
     for(const k of CALC_IDS)if(typeof o[k]==='string'&&o[k].length<=80)r[k]=o[k];
     for(const k of CALC_CHK)if(typeof o['c_'+k]==='boolean')r['c_'+k]=o['c_'+k];
     const miss=['a','d'].filter(k=>r[k]&&!G.find(g=>g.id===r[k])).length;
-    localStorage.setItem('sgmdCalc2',JSON.stringify(r));history.replaceState(null,'',location.pathname+'#calc');
-    setTimeout(()=>arToast('已載入分享的單體試算設定'+(miss?`，其中 ${miss} 位武將已不在資料庫中`:'')),300)}
-  catch(e){try{history.replaceState(null,'',location.pathname+'#calc')}catch(_){}setTimeout(()=>arToast('分享連結無法讀取，可能已損壞'),300)}}
-function saveCalc(){if(window.__bkLock)return;try{const o={a:PA.id,d:PD.id};for(const k of CALC_IDS)o[k]=$(k).value;for(const k of CALC_CHK)if($(k))o['c_'+k]=$(k).checked;localStorage.setItem('sgmdCalc2',JSON.stringify(o))}catch(e){}}
+    history.replaceState(null,'',location.pathname+'#calc');CALC_PV=true;
+    setTimeout(()=>{calcPvRender();if(miss)arToast(`分享連結中有 ${miss} 位武將已不在資料庫中`)},300);return r}
+  catch(e){try{history.replaceState(null,'',location.pathname+'#calc')}catch(_){}setTimeout(()=>arToast('分享連結無法讀取，可能已損壞'),300);return null}}
+function calcPvRender(){const el=$('cPv');if(!el)return;if(!CALC_PV){el.innerHTML='';el.hidden=true;return}el.hidden=false;
+  el.innerHTML=`<span>正在預覽分享的單體試算設定。你原本的設定尚未變更。</span><span class="row" style="gap:6px;flex-wrap:nowrap"><button class="sm" type="button" id="cPvBack">返回我的設定</button><button class="sm pri" type="button" id="cPvKeep">取代目前配置</button></span>`;
+  $('cPvKeep').onclick=()=>{CALC_PV=false;saveCalc();calcPvRender();arToast('已取代目前的單體試算設定')};
+  $('cPvBack').onclick=()=>{CALC_PV=false;location.reload()}}
+function saveCalc(){if(window.__bkLock||CALC_PV)return;try{const o={a:PA.id,d:PD.id};for(const k of CALC_IDS)o[k]=$(k).value;for(const k of CALC_CHK)if($(k))o['c_'+k]=$(k).checked;localStorage.setItem('sgmdCalc2',JSON.stringify(o))}catch(e){}}
 function loadCalc(){try{return JSON.parse(localStorage.getItem('sgmdCalc2')||'null')}catch(e){return null}}
 
 
@@ -1162,12 +1170,17 @@ let TMD_MISS=0;function tmDecode(code){const o=JSON.parse(b64d(code));if(!o||o.v
     if(Array.isArray(a[6]))sl.tl=[0,1,2].map(j=>{const x=a[6][j]||[];return{k:TL[x[0]]?x[0]:'',q:TLQ[x[1]]?x[1]:'善本'}});
     if(Array.isArray(a[7]))sl.fx=a[7].filter(n=>typeof n==='string'&&FXT[n]);if(Array.isArray(a[8]))sl.tln=a[8].filter(n=>typeof n==='string').slice(0,3).map(n=>n.slice(0,20));return sl});return t}
 function btEncode(){return b64e(JSON.stringify({v:1,lv:BT.sides.map(S=>S.lv||50),b:BT.sides.map(S=>tmEncode({name:S.name||'',form:S.form,slots:S.slots})),tl:BT.sides.map(S=>S.slots.map(sl=>sl.lv&&Object.keys(sl.lv).length?sl.lv:0))}))}
+/* 分享連結先以預覽開啟：不寫入訪客的試算配置，按「取代目前配置」才存檔，按「返回我的配置」即恢復原本內容 */
+var BT_PV=null;
+function btPvRender(){const el=$('btPv');if(!el)return;if(!BT_PV){el.innerHTML='';el.hidden=true;return}el.hidden=false;
+  el.innerHTML=`<span>正在預覽分享的對戰：${esc(BT_PV.title)}。你原本的對戰配置尚未變更。</span><span class="row" style="gap:6px;flex-wrap:nowrap"><button class="sm" type="button" id="btPvBack">返回我的配置</button><button class="sm pri" type="button" id="btPvKeep">取代目前配置</button></span>`;
+  $('btPvKeep').onclick=()=>{try{if(BT_PV.saved)localStorage.setItem('sgmdBattlePrev',JSON.stringify(BT_PV.saved))}catch(e){}BT_PV=null;btSave();btPvRender();arToast('已取代目前的對戰配置')};
+  $('btPvBack').onclick=()=>{const sv=BT_PV.saved;BT_PV=null;if(sv)BT=sv;else btLoad();btInputs();btRender();btPvRender();arToast('已返回你原本的對戰配置')}}
 function btImportFromUrl(){let code=null;try{code=new URLSearchParams(location.search).get('battle')}catch(e){}if(!code)return;
   try{const o=JSON.parse(b64d(code));if(!o||o.v!==1||!Array.isArray(o.b)||o.b.length!==2)throw 0;TMD_MISS=0;const lvOf=i=>{const v=Math.round(+(Array.isArray(o.lv)?o.lv[i]:o.lv));return v>=1&&v<=50?v:50};
     const sides=o.b.map((c,i)=>{const t=tmDecode(c);t.slots.forEach((sl,j)=>{const m=((o.tl||[])[i]||[])[j];if(m&&typeof m==='object'){const r={},gg=G.find(x=>x.id===sl.g),st=gg&&tById(gg.selfTactic);for(const k of [st&&st.name,sl.t2,sl.t3])if(k&&m[k]!=null){const v=Math.round(+m[k]);if(v>=1&&v<=10)r[k]=v}if(Object.keys(r).length)sl.lv=r}});return{name:t.name||(i?'敵方':'我方'),form:t.form,lv:lvOf(i),src:'team',slots:t.slots}});
     const miss=TMD_MISS;if(sides.every(S=>S.slots.every(sl=>!sl.g&&!sl.t2&&!sl.t3))){history.replaceState(null,'',location.pathname+'#battle');setTimeout(()=>arToast('分享連結中的武將與戰法已不在資料庫中，未載入'),300);return}
-    try{const prev=localStorage.getItem(BT_KEY);if(prev)localStorage.setItem('sgmdBattlePrev',prev)}catch(e){}
-    BT={sides};btSave();history.replaceState(null,'',location.pathname+'#battle');setTimeout(()=>{btInputs();btRender();arToast('已載入分享的對戰：'+sides[0].name+' 對 '+sides[1].name+(miss?`，其中 ${miss} 項已不在資料庫中，已略過`:''))},300)}
+    BT_PV={saved:JSON.parse(JSON.stringify(BT||null)),title:sides[0].name+' 對 '+sides[1].name};BT={sides};history.replaceState(null,'',location.pathname+'#battle');setTimeout(()=>{btInputs();btRender();btPvRender();if(miss)arToast(`分享連結中有 ${miss} 項已不在資料庫中，已略過`)},300)}
   catch(e){try{history.replaceState(null,'',location.pathname+location.hash)}catch(_){}setTimeout(()=>arToast('分享連結無法讀取，可能已損壞'),300)}}
 function copyLink(u,msg){const ok=()=>arToast(msg),fail=()=>{try{prompt('請複製以下連結',u)}catch(e){}};try{navigator.clipboard.writeText(u).then(ok,fail)}catch(e){fail()}}
 function deepFromUrl(){let p;try{p=new URLSearchParams(location.search)}catch(e){return}const t=p.get('t'),g=p.get('g');const tc=p.get('tc'),gc=p.get('gc');
@@ -1294,7 +1307,7 @@ const BT_KEY='sgmdBattle';
 let BT=null,BPK=[[],[]];
 const btBlank=()=>({sides:[0,1].map(s=>({name:s?'敵方':'我方',form:DEF_FORM,lv:50,slots:[0,1,2].map(()=>({g:'',t2:'',t3:''}))}))});
 function btLoad(){try{BT=JSON.parse(migName(localStorage.getItem(BT_KEY))||'null')}catch(e){BT=null}if(!BT||!Array.isArray(BT.sides)||BT.sides.length!==2||!BT.sides.every(S=>S&&Array.isArray(S.slots)))BT=btBlank();for(const S of BT.sides)if(S&&S.name)S.name=S.name.replace('郝汉弓','郝漢弓')}
-function btSave(){if(window.__bkLock)return;try{localStorage.setItem(BT_KEY,JSON.stringify(BT))}catch(e){}}
+function btSave(){if(window.__bkLock||BT_PV)return;try{localStorage.setItem(BT_KEY,JSON.stringify(BT))}catch(e){}}
 const fmtN=v=>Math.round(v).toLocaleString('en-US');
 /* 從同隊戰法描述找出「受到傷害降低」來源：範圍、數值、持續比例 */
 /* ---------- 事件觸發型戰法（諸葛亮、張寧、周瑜等）：每回合期望觸發次數 ---------- */
@@ -2699,7 +2712,7 @@ function initUI(){a11yLabels();toTopInit();ownLoad();try{if(matchMedia('(hover:h
   $('gRole').innerHTML+=allRoles().map(r=>`<option>${esc(r)}</option>`).join('');
   $('tLv').innerHTML=Array.from({length:10},(_,i)=>`<option${i===9?' selected':''}>${i+1}</option>`).join('');
   const hasImg=Object.keys(IMG).length>0;['fImg','gImg'].forEach(k=>{$(k).checked=hasImg;$(k).disabled=!hasImg;if(!hasImg)$(k).parentElement.insertAdjacentHTML('beforeend','<span class="note">（圖片尚未匯入）</span>')});
-  calcImportFromUrl();const sv=loadCalc()||{};
+  const sv=calcImportFromUrl()||loadCalc()||{};
   PA=picker($('pk-a'),sv.a||'wj_guanyu',()=>{recPts(PA,'a');fillEq(PA,'a');calc()});PD=picker($('pk-d'),sv.d||'wj_caoren',()=>{recPts(PD,'d');fillEq(PD,'d');calc()});
   if(sv.aPtWu==null){recPts(PA,'a');recPts(PD,'d')}if(sv.aEqWu==null){fillEq(PA,'a');fillEq(PD,'d')}
   for(const k of CALC_IDS)if(sv[k]!=null&&$(k))$(k).value=sv[k];for(const k of CALC_CHK)if(typeof sv['c_'+k]==='boolean'&&$(k))$(k).checked=sv['c_'+k];
